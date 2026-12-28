@@ -81,14 +81,16 @@ header h1 { flex: 1; margin: 0; text-align: center; font-size: 1.05rem; font-wei
 .semana h2 { margin: 0 0 .5rem; font-size: .95rem; font-weight: 650; }
 .dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: .3rem; }
 .dias button { border: 0; background: none; padding: .25rem 0; font-size: .8rem; color: var(--suave); border-radius: .5rem; font-variant-numeric: tabular-nums; }
-.dias .col { height: 4rem; display: flex; align-items: flex-end; justify-content: center; margin-bottom: .3rem; }
+.dias .col { position: relative; height: 4rem; display: flex; align-items: flex-end; justify-content: center; margin-bottom: .3rem; }
 .dias .col i { width: 60%; min-height: 2px; border-radius: .2rem .2rem 0 0; background: var(--suave); opacity: .55; }
+.dias .col b { position: absolute; left: -.15rem; right: -.15rem; border-top: 2px dashed var(--tinta); }
 .dias [aria-current] { color: var(--tinta); font-weight: 700; }
 .dias [aria-current] .col i { background: var(--accion); opacity: 1; }
 .dias span { display: block; }
 .semana p { margin: .5rem 0 0; font-size: .925rem; color: var(--suave); }
 
 .pesoFila { display: flex; align-items: center; gap: .75rem; }
+.promedios { align-items: flex-start; margin-bottom: .75rem; }
 .pesoFila div { flex: 1; }
 .pesoFila strong { display: block; font-size: 1.6rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .pesoFila span { font-size: .875rem; color: var(--suave); }
@@ -104,10 +106,14 @@ header h1 { flex: 1; margin: 0; text-align: center; font-size: 1.05rem; font-wei
 
 .atajos { display: flex; gap: .4rem; overflow-x: auto; margin: 0 -1rem .5rem; padding: 0 1rem; scrollbar-width: none; }
 .atajos::-webkit-scrollbar { display: none; }
-.atajos button { flex: none; max-width: 11rem; min-height: 2.9rem; padding: .3rem .75rem; border: 1px solid var(--linea); border-radius: .75rem; background: var(--hoja); text-align: left; font-size: .875rem; line-height: 1.25; }
+.atajos button, .preguntas button { flex: none; max-width: 11rem; min-height: 2.9rem; padding: .3rem .75rem; border: 1px solid var(--linea); border-radius: .75rem; background: var(--hoja); text-align: left; font-size: .875rem; line-height: 1.25; }
 .atajos button:focus-visible { outline-offset: -3px; }
 .atajos span, .atajos small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.atajos small { font-size: .8rem; color: var(--suave); }
+.atajos small, .preguntas small { font-size: .8rem; color: var(--suave); }
+.preguntas p { margin: .25rem 0 .4rem; font-weight: 600; font-size: .95rem; }
+.preguntas div { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .6rem; }
+.preguntas button { max-width: 100%; }
+.preguntas small { display: block; }
 
 .redactar {
   position: sticky; bottom: 0; margin: auto -1rem 0; padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom));
@@ -119,10 +125,11 @@ textarea, input, select {
 }
 textarea { resize: none; min-height: 3rem; max-height: 9rem; display: block; }
 .redactar .icono { width: 3rem; height: 3rem; border: 1px solid var(--suave); border-radius: .75rem; background: var(--hoja); }
-.foto { display: flex; align-items: center; gap: .75rem; margin-bottom: .5rem; font-size: .925rem; color: var(--suave); }
-.foto img { width: 4rem; height: 4rem; object-fit: cover; border-radius: .6rem; flex: none; }
-.foto span { flex: 1; }
-.foto button { min-height: 2.75rem; border: 0; background: none; font-weight: 650; text-decoration: underline; color: var(--tinta); }
+.foto { margin-bottom: .5rem; font-size: .925rem; color: var(--suave); }
+.foto div { display: flex; gap: .5rem; margin-bottom: .35rem; }
+.foto button { position: relative; width: 4rem; height: 4rem; padding: 0; border: 0; background: none; }
+.foto img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: .6rem; }
+.foto button::after { content: "×"; position: absolute; top: -.3rem; right: -.3rem; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--tinta); color: var(--fondo); font-weight: 700; line-height: 1.35rem; text-align: center; }
 ::placeholder { color: var(--suave); opacity: 1; }
 .principal, .secundario {
   min-height: 3rem; padding: 0 1.1rem; border-radius: .75rem; font-weight: 650; flex: none;
@@ -152,6 +159,10 @@ select { min-height: 3rem; }
 .opciones li { padding: .8rem 0; border-top: 1px solid var(--linea); display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; align-items: center; }
 .opciones b, .opciones small { display: block; }
 .opciones small { color: var(--suave); font-size: .875rem; }
+dialog .marca { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; margin: 0; font-weight: 400; }
+dialog .marca input { width: 1.4rem; height: 1.4rem; margin: 0; flex: none; accent-color: var(--accion); }
+.marca span { flex: 1; overflow-wrap: anywhere; }
+.marca small { color: var(--suave); font-variant-numeric: tabular-nums; }
 .resultado { white-space: pre-line; }
 .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .75rem; }
 .acciones { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; }
@@ -183,9 +194,14 @@ select { min-height: 3rem; }
     <ul class="comidas" id="lista"></ul>
     <p class="vacio" id="vacio">Nada anotado este día. Escribe abajo lo que comiste.</p>
     <button type="button" class="secundario suelto" id="repetirDia" hidden>Repetir lo del día anterior</button>
+    <button type="button" class="secundario suelto" id="abrirPlatos" hidden></button>
     <button type="button" class="secundario suelto" id="ideas" hidden>¿Qué puedo comer?</button>
     <section class="semana">
-      <h2>Kcal de los últimos 7 días</h2>
+      <h2>Promedio de la semana</h2>
+      <div class="pesoFila promedios" id="promedios">
+        <div><strong id="promKcal"></strong><span id="promKcalNota"></span></div>
+        <div><strong id="promProte"></strong><span id="promProteNota"></span></div>
+      </div>
       <div class="dias" id="dias"></div>
       <p id="promedio"></p>
     </section>
@@ -202,15 +218,15 @@ select { min-height: 3rem; }
 
   <form class="redactar" id="form">
     <p class="aviso" id="aviso" role="status"></p>
-    <div class="atajos" id="atajos" role="group" aria-label="Comidas frecuentes"></div>
+    <div class="preguntas" id="preguntas" aria-live="polite" hidden></div>
+    <div class="atajos" id="atajos" role="group" aria-label="Platos y comidas frecuentes"></div>
     <div class="foto" id="foto" hidden>
-      <img id="fotoImg" alt="Foto de tu comida">
-      <span>Si quieres, agrega detalles: cantidades, aceite, relleno.</span>
-      <button type="button" id="quitarFoto">Quitar</button>
+      <div id="fotos"></div>
+      <span>Puedes sumar otra, como la etiqueta, y escribir detalles. Toca una foto para quitarla.</span>
     </div>
     <div class="fila">
       <button type="button" class="icono" id="tomarFoto" aria-label="Agregar foto"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
-      <input type="file" id="archivoFoto" accept="image/*" hidden>
+      <input type="file" id="archivoFoto" accept="image/*" multiple hidden>
       <textarea id="texto" rows="1" aria-label="Qué comiste" placeholder="¿Qué comiste?" enterkeyhint="send"></textarea>
       <button class="principal" id="agregar">Agregar</button>
     </div>
@@ -261,7 +277,7 @@ select { min-height: 3rem; }
     <label>Nombre del modelo<input id="aModelo" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <p>No hace falta cambiarlo, salvo que Google retire este.</p>
     <h3>Respaldo</h3>
-    <p>Tus comidas y tu peso viven solo en este dispositivo. Guarda una copia de vez en cuando. La copia no incluye la clave.</p>
+    <p>Tus comidas, tus platos y tu peso viven solo en este dispositivo. Guarda una copia de vez en cuando. La copia no incluye la clave.</p>
     <div class="acciones">
       <button type="button" class="secundario" id="exportar">Guardar copia</button>
       <button type="button" class="secundario" id="importar">Cargar copia</button>
@@ -317,6 +333,23 @@ select { min-height: 3rem; }
   </div>
 </dialog>
 
+<dialog id="dlgPlatos" aria-labelledby="tPlatos">
+  <form id="formPlatos">
+    <h2 id="tPlatos">Mis platos</h2>
+    <div id="nuevoPlato">
+      <p>Marca lo que lleva y ponle un nombre. Después lo anotas completo con un toque.</p>
+      <div id="marcas"></div>
+      <label>Nombre<input id="nPlato" maxlength="60" autocomplete="off" placeholder="Mi desayuno"></label>
+    </div>
+    <p id="avisoPlatos" class="aviso" role="status"></p>
+    <div class="acciones">
+      <button type="button" class="secundario" data-cerrar>Cerrar</button>
+      <button class="principal" id="guardarPlato">Guardar plato</button>
+    </div>
+    <ul class="opciones" id="listaPlatos"></ul>
+  </form>
+</dialog>
+
 <dialog id="dlgMeta" aria-labelledby="tMeta">
   <form id="formMeta">
     <h2 id="tMeta">Calcular mis metas</h2>
@@ -350,7 +383,8 @@ select { min-height: 3rem; }
 "use strict";
 const $ = id => document.getElementById(id);
 const MODELO = "gemini-flash-latest";
-const MODELO_RESERVA = "gemini-3.5-flash-lite"; // se usa si el principal está saturado, sin cupo o retirado
+const MODELO_RESERVA = "gemini-3.5-flash-lite"; // se usa si el principal está saturado, sin cupo, retirado o lento
+const ESPERA_RESERVA = 5000; // ms sin respuesta antes de pedirle también al de reserva
 
 /* ---------- Datos ---------- */
 function leer(clave, def) {
@@ -361,6 +395,7 @@ function guardar(clave, valor) {
   catch { avisar("No se pudo guardar en este celular. Revisa que no estés en modo incógnito.", true); return false; }
 }
 let comidas = leer("quecomi.comidas", {});           // { "2026-12-28": [{id,n,q,k,p,c,g,f}] }
+let platos = leer("quecomi.platos", []);             // [{id,n,l:[{n,q,k,p,c,g,f}]}]
 let pesos = leer("quecomi.pesos", {});               // { "2026-12-28": 78.4 }
 let ajustes = { clave: "", modelo: MODELO, metas: {}, noComo: "", perfil: null, ...leer("quecomi.ajustes", {}) };
 
@@ -432,25 +467,43 @@ function pintar() {
 
   $("repetirDia").hidden = lista.length > 0 || !(comidas[mover(dia, -1)] || []).length;
   $("ideas").hidden = !(m.k && dia === hoy && falta >= 100);
+  $("abrirPlatos").hidden = !lista.length && !platos.length;
+  $("abrirPlatos").textContent = lista.length ? "Guardar como plato" : "Mis platos";
   pintarAtajos();
   pintarPeso();
-
-  const semana = [-6, -5, -4, -3, -2, -1, 0].map(n => mover(hoy, n));
-  const kcals = semana.map(k => sumar(k).k), tope = Math.max(1, ...kcals);
+  pintarSemana();
+}
+function pintarSemana() {
+  const m = ajustes.metas, semana = [-6, -5, -4, -3, -2, -1, 0].map(n => mover(hoy, n));
+  const kcals = semana.map(k => sumar(k).k), tope = Math.max(1, m.k || 0, ...kcals);
   $("dias").replaceChildren(...semana.map((k, i) => {
     const b = nodo("button"), col = nodo("div", null, "col"), barra = nodo("i");
     b.type = "button";
     barra.style.height = `${kcals[i] / tope * 100}%`;
     col.append(barra);
+    if (m.k) { const linea = nodo("b"); linea.style.bottom = `calc(${m.k / tope * 100}% - 2px)`; col.append(linea); }
     b.append(col, nodo("span", fecha(k).toLocaleDateString("es-CL", { weekday: "short" }).replace(".", "")), nodo("span", kcals[i] ? fmt(kcals[i]) : "–"));
     b.setAttribute("aria-label", `${nombreDia(k)}: ${fmt(kcals[i])} kcal`);
     if (k === dia) b.setAttribute("aria-current", "date");
     b.onclick = () => { dia = k; pintar(); scrollTo({ top: 0 }); };
     return b;
   }));
-  // El promedio deja fuera el día de hoy, porque todavía no termina.
-  const cerrados = semana.slice(0, -1).map(sumar).filter(x => x.k > 0), media = x => cerrados.reduce((s, d) => s + d[x], 0) / cerrados.length;
-  $("promedio").textContent = cerrados.length > 1 ? `Promedio de ${cerrados.length} días anotados, sin contar hoy: ${fmt(media("k"))} kcal y ${fmt(media("p"))} g de proteína.` : "";
+  // El promedio deja fuera el día de hoy, porque todavía no termina, y los días sin nada anotado.
+  const resumir = dias => {
+    const l = dias.map(sumar).filter(x => x.k > 0), media = x => Math.round(l.reduce((s, d) => s + d[x], 0) / l.length);
+    return { n: l.length, k: media("k"), p: media("p") };
+  };
+  const esta = resumir(semana.slice(0, -1)), previa = resumir([-13, -12, -11, -10, -9, -8, -7].map(n => mover(hoy, n)));
+  const linea = m.k ? ` La línea punteada es tu meta de ${fmt(m.k)} kcal.` : "";
+  $("promedios").hidden = esta.n < 2;
+  if (esta.n < 2) { $("promedio").textContent = `Tu promedio aparece cuando tengas 2 días anotados, sin contar hoy.${linea}`; return; }
+  const comparar = (d, bajo, sobre, igual) => !d ? igual : `${fmt(Math.abs(d))} ${d < 0 ? bajo : sobre}`;
+  $("promKcal").textContent = `${fmt(esta.k)} kcal`;
+  $("promKcalNota").textContent = m.k ? comparar(esta.k - Math.round(m.k), "bajo tu meta", "sobre tu meta", "Justo en tu meta") : "al día";
+  $("promProte").textContent = `${fmt(esta.p)} g`;
+  $("promProteNota").textContent = m.p ? `de proteína, meta ${fmt(m.p)} g` : "de proteína";
+  $("promedio").textContent = `Según ${esta.n} días anotados, sin contar hoy.`
+    + (previa.n > 1 ? ` ${comparar(esta.k - previa.k, "kcal menos que", "kcal más que", "Igual que")} la semana anterior.` : "") + linea;
 }
 function avisar(texto, error = false, accion) {
   const a = $("aviso");
@@ -478,8 +531,18 @@ Recibes lo que comió como texto, foto o ambos. Devuelve un elemento por cada al
 - Si la foto es de una etiqueta nutricional, usa sus valores para la cantidad que diga la persona o, si no la dice, para una porción de la etiqueta.
 - Incluye aceite, azúcar o aderezos solo si los menciona o si son parte normal del plato.
 - Las kcal deben ser coherentes con los macros (4, 4 y 9 kcal por gramo), salvo alcohol o fibra.
-- Si no hay nada comestible, devuelve la lista vacía.
+- Puede haber varias fotos de la misma comida: otro ángulo, otro plato o una etiqueta. No cuentes dos veces lo que sale en más de una. Si una es la etiqueta de algo que se ve en otra, usa sus valores.
+- Si no hay nada comestible, devuelve la lista vacía.`;
+const FORMA = `
 Responde solo JSON con la forma {"alimentos":[{"nombre":"","cantidad":"","kcal":0,"proteina":0,"carbohidratos":0,"grasas":0,"fibra":0}]}`;
+// Cada opción trae los valores ya calculados: al elegirla no hay que volver a llamar a Gemini.
+const FORMA_PREGUNTAS = `
+Devuelve también "preguntas", con lo que falta saber para afinar el cálculo.
+- Pregunta solo si la respuesta puede cambiar el total en más de 80 kcal y no se deduce de lo que dijo o de la foto: el aceite, el tamaño de la porción, si la bebida era zero. Si no hace falta, deja la lista vacía.
+- Máximo 2 preguntas y máximo una por alimento.
+- "alimento": el mismo "nombre" que usaste en la lista. "pregunta": corta y nombrando el alimento.
+- "opciones": 2 o 3 respuestas distintas. "texto": de 1 a 4 palabras. "cantidad" y los números son los TOTALES de ese alimento con esa respuesta, no la diferencia.
+Responde solo JSON con la forma {"alimentos":[{"nombre":"","cantidad":"","kcal":0,"proteina":0,"carbohidratos":0,"grasas":0,"fibra":0}],"preguntas":[{"alimento":"","pregunta":"","opciones":[{"texto":"","cantidad":"","kcal":0,"proteina":0,"carbohidratos":0,"grasas":0,"fibra":0}]}]}`;
 const INSTRUCCIONES_IDEAS = `Propones comidas sencillas y realistas para una persona adulta que vive en Chile, con ingredientes fáciles de encontrar.
 Recibes la hora, lo que le queda para sus metas de hoy, lo que ya comió, lo que suele comer y lo que no come.
 - Devuelve exactamente 3 opciones distintas entre sí. Cada elemento de la lista es una comida completa para esa hora, no un ingrediente.
@@ -487,29 +550,19 @@ Recibes la hora, lo que le queda para sus metas de hoy, lo que ya comió, lo que
 - Prioriza lo que más falta, sobre todo proteína y fibra.
 - Nunca incluyas algo que no come, ni como ingrediente.
 - "nombre": corto. "cantidad": ingredientes con gramos o unidades, en una línea.
-- Los números son para la porción completa, en gramos menos las kcal. Los carbohidratos no incluyen la fibra.
-Responde solo JSON con la forma {"alimentos":[{"nombre":"","cantidad":"","kcal":0,"proteina":0,"carbohidratos":0,"grasas":0,"fibra":0}]}`;
-const ESQUEMA = {
-  type: "object",
-  properties: {
-    alimentos: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          nombre: { type: "string" }, cantidad: { type: "string" }, kcal: { type: "number" },
-          proteina: { type: "number" }, carbohidratos: { type: "number" }, grasas: { type: "number" }, fibra: { type: "number" }
-        },
-        required: ["nombre", "cantidad", "kcal", "proteina", "carbohidratos", "grasas", "fibra"]
-      }
-    }
-  },
-  required: ["alimentos"]
-};
+- Los números son para la porción completa, en gramos menos las kcal. Los carbohidratos no incluyen la fibra.${FORMA}`;
+const objeto = properties => ({ type: "object", properties, required: Object.keys(properties) });
+const listaDe = items => ({ type: "array", items });
+const TEXTO = { type: "string" }, NUMERO = { type: "number" };
+const VALORES = { cantidad: TEXTO, kcal: NUMERO, proteina: NUMERO, carbohidratos: NUMERO, grasas: NUMERO, fibra: NUMERO };
+const ALIMENTOS = listaDe(objeto({ nombre: TEXTO, ...VALORES }));
+const ESQUEMA = objeto({ alimentos: ALIMENTOS });
+const ESQUEMA_PREGUNTAS = objeto({ alimentos: ALIMENTOS, preguntas: listaDe(objeto({ alimento: TEXTO, pregunta: TEXTO, opciones: listaDe(objeto({ texto: TEXTO, ...VALORES })) })) });
 class ErrorGemini extends Error {
   constructor(mensaje, tipo) { super(mensaje); this.tipo = tipo; }
 }
-async function llamar(modelo, instrucciones, partes) {
+// Con "low" Gemini piensa poco antes de responder, que es lo que más demora. Los modelos antiguos no aceptan esa opción.
+async function llamar(modelo, instrucciones, partes, esquema, pensarPoco = true) {
   const corte = new AbortController(), reloj = setTimeout(() => corte.abort(), 45000);
   try {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`, {
@@ -518,7 +571,7 @@ async function llamar(modelo, instrucciones, partes) {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: instrucciones }] },
         contents: [{ role: "user", parts: partes }],
-        generationConfig: { responseMimeType: "application/json", responseJsonSchema: ESQUEMA }
+        generationConfig: { responseMimeType: "application/json", responseJsonSchema: esquema, ...(pensarPoco && { thinkingConfig: { thinkingLevel: "low" } }) }
       }),
       signal: corte.signal
     });
@@ -527,6 +580,7 @@ async function llamar(modelo, instrucciones, partes) {
     const detalle = JSON.stringify(datos.error || "");
     if (r.status === 401 || r.status === 403 || detalle.includes("API_KEY_INVALID"))
       throw new ErrorGemini("Google rechazó la clave. Si la acabas de crear, espera un minuto; si no, revísala.", "clave");
+    if (r.status === 400 && pensarPoco && /thinking/i.test(detalle)) return await llamar(modelo, instrucciones, partes, esquema, false);
     if (r.status === 429) throw new ErrorGemini("Se acabó el cupo de Gemini por ahora. Espera un rato y prueba de nuevo.", "reserva");
     if (r.status === 404) throw new ErrorGemini("Ese modelo de Gemini ya no existe. Cámbialo en Ajustes.", "reserva");
     if (r.status >= 500) throw new ErrorGemini("Gemini está saturado. Prueba de nuevo en un momento.", "reserva");
@@ -534,47 +588,87 @@ async function llamar(modelo, instrucciones, partes) {
   } catch (e) {
     if (e instanceof ErrorGemini) throw e;
     if (e.name === "AbortError") throw new ErrorGemini("Gemini tardó demasiado. Prueba de nuevo.", "otro");
-    throw new ErrorGemini("No hay conexión con Gemini. Revisa tu internet.", "otro");
+    throw new ErrorGemini("No hay conexión con Gemini. Revisa tu internet.", "reserva");
   } finally { clearTimeout(reloj); }
 }
-function estimar(texto, foto) {
-  const partes = [];
-  if (foto) partes.push({ inlineData: { mimeType: "image/jpeg", data: foto.split(",")[1] } });
+function estimar(texto, fotos = [], preguntar = false) {
+  const partes = fotos.map(f => ({ inlineData: { mimeType: "image/jpeg", data: f.split(",")[1] } }));
   partes.push({ text: texto || "Esto es lo que comí." });
-  return pedir(INSTRUCCIONES, partes);
+  return pedir(INSTRUCCIONES + (preguntar ? FORMA_PREGUNTAS : FORMA), partes, preguntar ? ESQUEMA_PREGUNTAS : ESQUEMA);
 }
-async function pedir(instrucciones, partes) {
-  let datos;
-  try { datos = await llamar(ajustes.modelo, instrucciones, partes); }
-  catch (e) {
-    if (e.tipo !== "reserva" || ajustes.modelo === MODELO_RESERVA) throw e;
-    try { datos = await llamar(MODELO_RESERVA, instrucciones, partes); } catch { throw e; }
-  }
+// Una respuesta cortada o mal armada cuenta como falla, para que el otro modelo alcance a responder.
+function interpretar(datos) {
   const salida = (datos.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("");
-  let alimentos;
-  try { alimentos = JSON.parse(salida.replace(/^\s*```(?:json)?|```\s*$/g, "")).alimentos; } catch { /* se maneja abajo */ }
-  if (!Array.isArray(alimentos)) throw new ErrorGemini("No entendí la respuesta de Gemini. Prueba de nuevo.", "otro");
-  return alimentos.filter(a => a && a.nombre).map(a => ({
-    id: nuevoId(), n: String(a.nombre).slice(0, 120), q: String(a.cantidad || "").slice(0, 200),
-    k: numero(a.kcal), p: numero(a.proteina), c: numero(a.carbohidratos), g: numero(a.grasas), f: numero(a.fibra)
-  }));
+  let r;
+  try { r = JSON.parse(salida.replace(/^\s*```(?:json)?|```\s*$/g, "")); } catch { /* se maneja abajo */ }
+  if (!Array.isArray(r?.alimentos)) throw new ErrorGemini("No entendí la respuesta de Gemini. Prueba de nuevo.", "reserva");
+  return r;
+}
+// Si el principal falla o se demora, entra el de reserva y se usa la primera respuesta buena que llegue.
+async function responder(instrucciones, partes, esquema) {
+  const pedirA = modelo => llamar(modelo, instrucciones, partes, esquema).then(interpretar);
+  const pausa = ms => new Promise(listo => setTimeout(listo, ms));
+  // El de reserva tiene un segundo intento, porque las fallas por saturación suelen durar poco.
+  const insistir = () => pedirA(MODELO_RESERVA).catch(e => {
+    if (e.tipo !== "reserva") throw e;
+    return pausa(1500).then(() => pedirA(MODELO_RESERVA));
+  });
+  if (ajustes.modelo === MODELO_RESERVA) return insistir();
+  let reserva, reloj;
+  const usarReserva = () => reserva ??= insistir();
+  const principal = pedirA(ajustes.modelo).catch(e => {
+    if (e.tipo !== "reserva" && !reserva) throw e;
+    return usarReserva().catch(() => { throw e; });
+  });
+  const espera = ESPERA_RESERVA + 2000 * Math.max(0, partes.length - 2); // cada foto extra demora un poco en subir
+  const lento = new Promise(listo => { reloj = setTimeout(() => usarReserva().then(listo, () => {}), espera); });
+  try { return await Promise.race([principal, lento]); } finally { clearTimeout(reloj); }
+}
+const valores = a => ({ q: String(a.cantidad || "").slice(0, 200), k: numero(a.kcal), p: numero(a.proteina), c: numero(a.carbohidratos), g: numero(a.grasas), f: numero(a.fibra) });
+async function pedir(instrucciones, partes, esquema = ESQUEMA) {
+  const r = await responder(instrucciones, partes, esquema);
+  const alimentos = r.alimentos.filter(a => a && a.nombre).map(a => ({ id: nuevoId(), n: String(a.nombre).slice(0, 120), ...valores(a) }));
+  // Una pregunta mal armada se descarta: la comida se anota igual.
+  const usados = new Set(), preguntas = [];
+  for (const p of Array.isArray(r.preguntas) ? r.preguntas : []) {
+    const x = p && alimentos.find(y => normal(y.n) === normal(String(p.alimento || "")) && !usados.has(y.id));
+    const opciones = (Array.isArray(p?.opciones) ? p.opciones : []).filter(o => o && o.texto && Number.isFinite(o.kcal)).slice(0, 3)
+      .map(o => { const v = valores(o); return { t: String(o.texto).slice(0, 60), v: { ...v, q: v.q || x?.q || "" } }; });
+    if (!x || !p.pregunta || opciones.length < 2 || preguntas.length === 2) continue;
+    usados.add(x.id);
+    preguntas.push({ id: x.id, t: String(p.pregunta).slice(0, 160), opciones });
+  }
+  return { alimentos, preguntas };
 }
 
 /* ---------- Anotar ---------- */
 const caja = $("texto");
-function ajustarAlto() { caja.style.height = "auto"; caja.style.height = `${caja.scrollHeight + 2}px`; }
+// Lo escrito se guarda como borrador: si la app se cierra o falla, no hay que escribirlo de nuevo.
+function ajustarAlto() {
+  caja.style.height = "auto"; caja.style.height = `${caja.scrollHeight + 2}px`;
+  try { if (caja.value) localStorage.setItem("quecomi.borrador", caja.value); else localStorage.removeItem("quecomi.borrador"); } catch { /* no es grave */ }
+}
 caja.addEventListener("input", () => { ajustarAlto(); pintarAtajos(); });
 caja.addEventListener("keydown", e => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); }
 });
 
-// La foto se achica antes de enviarla y no se guarda: solo quedan los valores.
-let foto = null;
-function ponerFoto(url) {
-  foto = url;
-  $("foto").hidden = !url;
+// Las fotos se achican antes de enviarlas y no se guardan: solo quedan los valores.
+const MAX_FOTOS = 4;
+let fotos = [];
+function ponerFotos(l) {
+  fotos = l;
+  $("foto").hidden = !l.length;
+  $("fotos").replaceChildren(...l.map((url, i) => {
+    const b = nodo("button"), img = nodo("img");
+    b.type = "button";
+    b.setAttribute("aria-label", `Quitar la foto ${i + 1}`);
+    img.src = url; img.alt = "";
+    b.append(img);
+    b.onclick = () => { if (!ocupado) ponerFotos(fotos.filter((_, j) => j !== i)); };
+    return b;
+  }));
   pintarAtajos();
-  if (url) $("fotoImg").src = url; else $("fotoImg").removeAttribute("src");
 }
 async function achicar(archivo, lado = 1280) {
   const img = await createImageBitmap(archivo);
@@ -586,30 +680,69 @@ async function achicar(archivo, lado = 1280) {
   img.close();
   return lienzo.toDataURL("image/jpeg", .82);
 }
-$("tomarFoto").onclick = () => { if (!ocupado) $("archivoFoto").click(); };
-$("quitarFoto").onclick = () => { if (!ocupado) ponerFoto(null); };
+$("tomarFoto").onclick = () => {
+  if (ocupado) return;
+  if (fotos.length >= MAX_FOTOS) return avisar(`Puedes enviar hasta ${MAX_FOTOS} fotos a la vez.`, true);
+  $("archivoFoto").click();
+};
 $("archivoFoto").onchange = async e => {
-  const f = e.target.files[0];
-  if (!f) return;
-  try { ponerFoto(await achicar(f)); avisar(""); }
-  catch { avisar("No pude abrir esa foto. Prueba con otra.", true); }
+  const l = [...e.target.files], listas = [];
   e.target.value = "";
+  if (!l.length) return;
+  let malas = 0;
+  for (const f of l.slice(0, MAX_FOTOS - fotos.length)) { try { listas.push(await achicar(f)); } catch { malas++; } }
+  if (ocupado) return;
+  const caben = listas.slice(0, MAX_FOTOS - fotos.length), sobran = l.length - malas - caben.length;
+  if (caben.length) ponerFotos([...fotos, ...caben]);
+  if (malas) avisar(malas === 1 ? "No pude abrir una foto. Prueba con otra." : `No pude abrir ${malas} fotos. Prueba con otras.`, true);
+  else avisar(sobran > 0 ? `Puedes enviar hasta ${MAX_FOTOS} fotos a la vez. Dejé las primeras.` : "", sobran > 0);
 };
 let ocupado = false;
 
 // Suma comidas a un día y ofrece deshacer. alDeshacer repone lo que estaba escrito.
+let ultimas = new Set(); // lo último que se anotó, para proponerlo al guardar un plato
 function anotar(destino, nuevas, alDeshacer) {
+  ponerPreguntas([]);
   comidas[destino] = [...(comidas[destino] || []), ...nuevas];
   if (!guardar("quecomi.comidas", comidas)) { pintar(); return false; }
-  const ids = new Set(nuevas.map(x => x.id));
+  const ids = ultimas = new Set(nuevas.map(x => x.id));
   pintar();
   avisar(`Anotado: ${fmt(nuevas.reduce((s, x) => s + x.k, 0))} kcal.`, false, { texto: "Deshacer", hacer: () => {
     comidas[destino] = (comidas[destino] || []).filter(x => !ids.has(x.id));
     guardar("quecomi.comidas", comidas);
-    alDeshacer?.(); avisar(""); pintar();
+    ponerPreguntas([]); alDeshacer?.(); avisar(""); pintar();
   } });
   return true;
 }
+
+// Preguntas de Gemini, de a una: la comida ya quedó anotada con lo más probable y responder solo la afina.
+let preguntas = [];
+function ponerPreguntas(l) {
+  preguntas = l;
+  $("preguntas").hidden = !l.length;
+  $("preguntas").replaceChildren(...l.slice(0, 1).flatMap(p => {
+    const fila = nodo("div"), quitar = () => ponerPreguntas(preguntas.filter(y => y !== p)), bien = nodo("button", "Déjalo así");
+    fila.append(...p.opciones.map(o => {
+      const b = nodo("button");
+      b.append(nodo("span", o.t), nodo("small", `${fmt(o.v.k)} kcal`));
+      b.onclick = () => {
+        const x = (comidas[p.k] || []).find(y => y.id === p.id);
+        quitar();
+        if (!x) return;
+        const antes = { ...x };
+        Object.assign(x, o.v);
+        guardar("quecomi.comidas", comidas); pintar();
+        avisar(`Ajustado: ${x.n}, ${fmt(x.k)} kcal.`, false, { texto: "Deshacer", hacer: () => { Object.assign(x, antes); guardar("quecomi.comidas", comidas); avisar(""); pintar(); } });
+      };
+      return b;
+    }), bien);
+    bien.onclick = quitar;
+    for (const b of fila.children) b.type = "button";
+    return [nodo("p", p.t), fila];
+  }));
+  pintarAtajos();
+}
+const olvidarPregunta = id => { if (preguntas.some(p => p.id === id)) ponerPreguntas(preguntas.filter(p => p.id !== id)); };
 const copiar = x => ({ ...x, id: nuevoId() });
 
 // Frecuentes: lo que más repites, dándole más peso a lo reciente. Se anotan sin usar Gemini.
@@ -626,18 +759,23 @@ function frecuentes(filtro = "", tope = 8) {
   const f = normal(filtro);
   return [...vistos.values()].filter(v => normal(v.x.n).includes(f)).sort((a, b) => b.puntos - a.puntos).slice(0, tope).map(v => v.x);
 }
+const totalKcal = l => l.reduce((s, x) => s + x.k, 0);
 function pintarAtajos() {
-  const l = foto ? [] : frecuentes(caja.value);
+  const f = normal(caja.value), libre = !fotos.length && !preguntas.length;
+  const l = !libre ? [] : [
+    ...platos.filter(p => normal(p.n).includes(f)).map(p => ({ n: p.n, nota: `Plato, ${fmt(totalKcal(p.l))} kcal`, l: p.l })),
+    ...frecuentes(caja.value).map(x => ({ n: x.n, nota: `${fmt(x.k)} kcal${x.q ? `, ${x.q}` : ""}`, l: [x] }))
+  ];
   $("atajos").hidden = !l.length;
   $("atajos").replaceChildren(...l.map(x => {
     const b = nodo("button");
     b.type = "button";
-    b.append(nodo("span", x.n), nodo("small", `${fmt(x.k)} kcal${x.q ? `, ${x.q}` : ""}`));
+    b.append(nodo("span", x.n), nodo("small", x.nota));
     b.onclick = () => {
       if (ocupado) return;
       const escrito = caja.value;
       caja.value = ""; ajustarAlto();
-      anotar(dia, [copiar(x)], () => { caja.value = escrito; ajustarAlto(); });
+      anotar(dia, x.l.map(copiar), () => { caja.value = escrito; ajustarAlto(); });
     };
     return b;
   }));
@@ -646,21 +784,24 @@ $("repetirDia").onclick = () => anotar(dia, (comidas[mover(dia, -1)] || []).map(
 
 $("form").addEventListener("submit", async e => {
   e.preventDefault();
-  const texto = caja.value.trim(), imagen = foto;
-  if (ocupado || (!texto && !imagen)) return;
+  const texto = caja.value.trim(), imagenes = fotos;
+  if (ocupado || (!texto && !imagenes.length)) return;
   if (!ajustes.clave) return pedirClave();
   const destino = dia; // si cambias de día mientras calcula, igual queda en el correcto
   ocupado = true; $("agregar").disabled = true; caja.readOnly = true;
+  ponerPreguntas([]);
   avisar("Calculando…");
+  const paciencia = setTimeout(() => avisar("Sigo calculando. No hace falta recargar."), ESPERA_RESERVA + 1000);
   try {
-    const nuevas = await estimar(texto, imagen);
-    if (!nuevas.length) return avisar(imagen ? "No encontré ninguna comida en esa foto." : "No encontré ninguna comida en ese texto.", true);
-    if (anotar(destino, nuevas, () => { caja.value = texto; ajustarAlto(); ponerFoto(imagen); })) {
-      caja.value = ""; ajustarAlto(); ponerFoto(null);
+    const { alimentos: nuevas, preguntas: dudas } = await estimar(texto, imagenes, true);
+    if (!nuevas.length) return avisar(imagenes.length ? `No encontré ninguna comida en ${imagenes.length > 1 ? "esas fotos" : "esa foto"}.` : "No encontré ninguna comida en ese texto.", true);
+    if (anotar(destino, nuevas, () => { caja.value = texto; ajustarAlto(); ponerFotos(imagenes); })) {
+      caja.value = ""; ajustarAlto(); ponerFotos([]);
+      ponerPreguntas(dudas.map(p => ({ ...p, k: destino })));
     }
   } catch (err) {
     avisar(err.message, true, err.tipo === "clave" ? { texto: "Cambiar clave", hacer: pedirClave } : undefined);
-  } finally { ocupado = false; $("agregar").disabled = false; caja.readOnly = false; }
+  } finally { clearTimeout(paciencia); ocupado = false; $("agregar").disabled = false; caja.readOnly = false; }
 });
 
 /* ---------- Editar ---------- */
@@ -684,7 +825,7 @@ $("recalcular").onclick = async () => {
   $("recalcular").disabled = true;
   decir("Calculando…");
   try {
-    const l = await estimar(texto);
+    const l = (await estimar(texto)).alimentos;
     if (enEdicion !== actual) return; // se abrió otra comida mientras calculaba
     if (!l.length) return decir("No reconocí esa comida.");
     for (const [id, x] of [["eK", "k"], ["eP", "p"], ["eC", "c"], ["eG", "g"], ["eF", "f"]]) $(id).value = numero(l.reduce((s, y) => s + y[x], 0));
@@ -696,6 +837,7 @@ $("formComida").addEventListener("submit", e => {
   e.preventDefault();
   const x = (comidas[enEdicion.k] || []).find(y => y.id === enEdicion.id);
   if (x) Object.assign(x, { n: $("eN").value.trim() || x.n, q: $("eQ").value.trim(), k: numero($("eK").value), p: numero($("eP").value), c: numero($("eC").value), g: numero($("eG").value), f: numero($("eF").value) });
+  olvidarPregunta(enEdicion.id);
   guardar("quecomi.comidas", comidas);
   $("dlgComida").close(); pintar();
 });
@@ -703,6 +845,7 @@ $("borrar").onclick = () => {
   const { k, id } = enEdicion, antes = comidas[k] || [], i = antes.findIndex(y => y.id === id), x = antes[i];
   $("dlgComida").close();
   if (!x) return;
+  olvidarPregunta(id);
   comidas[k] = antes.filter(y => y.id !== id);
   guardar("quecomi.comidas", comidas); pintar();
   avisar(`Borrado: ${x.n}.`, false, { texto: "Deshacer", hacer: () => {
@@ -710,6 +853,55 @@ $("borrar").onclick = () => {
     guardar("quecomi.comidas", comidas); avisar(""); pintar();
   } });
 };
+
+/* ---------- Platos guardados ---------- */
+let paraPlato = [];
+function pintarPlatos() {
+  $("listaPlatos").replaceChildren(...platos.map((p, i) => {
+    const li = nodo("li"), datos = nodo("div"), b = nodo("button", "Borrar", "secundario peligro");
+    b.type = "button";
+    b.setAttribute("aria-label", `Borrar el plato ${p.n}`);
+    b.onclick = () => {
+      platos = platos.filter(y => y !== p);
+      guardar("quecomi.platos", platos); pintarPlatos(); pintar();
+      const d = nodo("button", "Deshacer");
+      d.type = "button";
+      d.onclick = () => { platos = [...platos.slice(0, i), p, ...platos.slice(i)]; guardar("quecomi.platos", platos); $("avisoPlatos").textContent = ""; pintarPlatos(); pintar(); };
+      $("avisoPlatos").replaceChildren(`Borrado: ${p.n}.`, d);
+    };
+    datos.append(nodo("b", p.n), nodo("small", `${fmt(totalKcal(p.l))} kcal: ${p.l.map(x => x.n).join(", ")}`));
+    li.append(datos, b);
+    return li;
+  }));
+}
+$("abrirPlatos").onclick = () => {
+  paraPlato = comidas[dia] || [];
+  const recientes = paraPlato.some(x => ultimas.has(x.id));
+  $("tPlatos").textContent = paraPlato.length ? "Guardar como plato" : "Mis platos";
+  $("nuevoPlato").hidden = $("guardarPlato").hidden = !paraPlato.length;
+  $("marcas").replaceChildren(...paraPlato.map(x => {
+    const l = nodo("label", null, "marca"), c = nodo("input");
+    c.type = "checkbox"; c.checked = !recientes || ultimas.has(x.id);
+    l.append(c, nodo("span", x.n), nodo("small", `${fmt(x.k)} kcal`));
+    return l;
+  }));
+  $("nPlato").value = ""; $("avisoPlatos").textContent = "";
+  pintarPlatos();
+  $("dlgPlatos").showModal();
+};
+$("formPlatos").addEventListener("submit", e => {
+  e.preventDefault();
+  if (!paraPlato.length) return;
+  const n = $("nPlato").value.trim(), marcas = [...$("marcas").querySelectorAll("input")], decir = t => { $("avisoPlatos").textContent = t; };
+  const l = paraPlato.filter((_, i) => marcas[i].checked).map(({ id, ...x }) => x);
+  if (!l.length) return decir("Marca al menos una comida.");
+  if (!n) { decir("Ponle un nombre."); return $("nPlato").focus(); }
+  const i = platos.findIndex(p => normal(p.n) === normal(n)), antes = platos;
+  platos = i < 0 ? [{ id: nuevoId(), n, l }, ...platos] : platos.map((p, j) => j === i ? { ...p, n, l } : p);
+  if (!guardar("quecomi.platos", platos)) { platos = antes; return decir("No se pudo guardar en este celular."); }
+  $("dlgPlatos").close(); pintar();
+  avisar(`${i < 0 ? "Plato guardado" : "Plato actualizado"}: ${n}. Lo tienes en los botones de abajo.`);
+});
 
 /* ---------- Ajustes ---------- */
 const CAMPOS_META = [["aK", "k"], ["aP", "p"], ["aC", "c"], ["aG", "g"], ["aF", "f"]];
@@ -933,7 +1125,7 @@ async function buscarIdeas() {
     `Suelo comer: ${frecuentes("", 15).map(x => x.n).join(", ") || "sin datos"}`, `No como: ${ajustes.noComo || "sin restricciones"}`
   ].join("\n");
   try {
-    const l = (await pedir(INSTRUCCIONES_IDEAS, [{ text: texto }])).slice(0, 3);
+    const l = (await pedir(INSTRUCCIONES_IDEAS, [{ text: texto }])).alimentos.slice(0, 3);
     if (yo !== pedidoIdeas) return;
     if (!l.length) return decir("No llegaron ideas. Prueba de nuevo.");
     decir(`Te quedan ${fmt(Math.max(0, m.k - t.k))} kcal hoy. Si tienes alergias, revisa siempre los ingredientes.`);
@@ -955,7 +1147,7 @@ $("otrasIdeas").onclick = buscarIdeas;
 /* ---------- Respaldo ---------- */
 $("exportar").onclick = async () => {
   const nombre = `que-comi-${hoy}.json`;
-  const archivo = new File([JSON.stringify({ app: "que-comi", version: 1, metas: ajustes.metas, noComo: ajustes.noComo, perfil: ajustes.perfil, pesos, comidas }, null, 1)], nombre, { type: "application/json" });
+  const archivo = new File([JSON.stringify({ app: "que-comi", version: 1, metas: ajustes.metas, noComo: ajustes.noComo, perfil: ajustes.perfil, pesos, platos, comidas }, null, 1)], nombre, { type: "application/json" });
   if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [archivo] })) {
     try { await navigator.share({ files: [archivo] }); return; }
     catch (e) { if (e.name === "AbortError") return; }
@@ -969,6 +1161,7 @@ $("archivo").onchange = async e => {
   const f = e.target.files[0];
   e.target.value = "";
   if (!f) return;
+  const limpiar = x => ({ n: String(x.n), q: String(x.q || ""), k: numero(x.k), p: numero(x.p), c: numero(x.c), g: numero(x.g), f: numero(x.f) });
   try {
     const d = JSON.parse(await f.text());
     if (d.app !== "que-comi" || typeof d.comidas !== "object" || !d.comidas) throw 0;
@@ -976,13 +1169,19 @@ $("archivo").onchange = async e => {
     for (const [k, l] of Object.entries(d.comidas)) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !Array.isArray(l)) continue;
       const ya = new Set((comidas[k] || []).map(x => x.id));
-      const nuevas = l.filter(x => x && x.n && !ya.has(x.id)).map(x => ({ id: String(x.id || nuevoId()), n: String(x.n), q: String(x.q || ""), k: numero(x.k), p: numero(x.p), c: numero(x.c), g: numero(x.g), f: numero(x.f) }));
+      const nuevas = l.filter(x => x && x.n && !ya.has(x.id)).map(x => ({ id: String(x.id || nuevoId()), ...limpiar(x) }));
       if (nuevas.length) comidas[k] = [...(comidas[k] || []), ...nuevas];
       n += nuevas.length;
     }
     let w = 0;
     for (const [k, kg] of Object.entries(d.pesos || {})) {
       if (/^\d{4}-\d{2}-\d{2}$/.test(k) && !pesos[k] && pesoValido(numero(kg))) { pesos[k] = numero(kg); w++; }
+    }
+    let t = 0;
+    for (const p of Array.isArray(d.platos) ? d.platos : []) {
+      const l = (Array.isArray(p?.l) ? p.l : []).filter(x => x && x.n).map(limpiar);
+      if (!p?.n || !l.length || platos.some(y => normal(y.n) === normal(String(p.n)))) continue;
+      platos.push({ id: nuevoId(), n: String(p.n).slice(0, 60), l }); t++;
     }
     // Las metas y preferencias de la copia solo se usan si aquí todavía no hay.
     if (d.metas && !Object.values(ajustes.metas).some(Boolean)) {
@@ -991,11 +1190,13 @@ $("archivo").onchange = async e => {
     }
     if (typeof d.noComo === "string" && !ajustes.noComo) $("aNoComo").value = ajustes.noComo = d.noComo.slice(0, 200);
     if (d.perfil && typeof d.perfil === "object" && !ajustes.perfil) ajustes.perfil = d.perfil;
-    guardar("quecomi.comidas", comidas); guardar("quecomi.pesos", pesos); guardar("quecomi.ajustes", ajustes); pintar();
-    $("avisoAjustes").textContent = n || w ? `Listo. Comidas agregadas: ${n}. Pesajes agregados: ${w}.` : "No había nada nuevo en esa copia.";
+    guardar("quecomi.comidas", comidas); guardar("quecomi.pesos", pesos); guardar("quecomi.platos", platos); guardar("quecomi.ajustes", ajustes); pintar();
+    $("avisoAjustes").textContent = n || w || t ? `Listo. Comidas agregadas: ${n}. Platos agregados: ${t}. Pesajes agregados: ${w}.` : "No había nada nuevo en esa copia.";
   } catch { $("avisoAjustes").textContent = "Ese archivo no es una copia de esta app."; }
 };
 
+try { caja.value = localStorage.getItem("quecomi.borrador") || ""; } catch { /* no es grave */ }
+if (caja.value) ajustarAlto();
 pintar();
 if (!ajustes.clave) {
   avisar("Para partir, pon tu clave de Gemini.", false, { texto: "Ponerla", hacer: pedirClave });
