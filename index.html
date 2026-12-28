@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; connect-src https://generativelanguage.googleapis.com">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Qué comí</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono.png">
+<link rel="apple-touch-icon" href="icono.png">
+<meta name="apple-mobile-web-app-title" content="Qué comí">
+<meta name="theme-color" content="#edf2ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121813" media="(prefers-color-scheme: dark)">
+<style>
+:root {
+  color-scheme: light dark;
+  --fondo: #edf2ec; --hoja: #ffffff; --tinta: #17231a; --suave: #56645a; --linea: #d3dcd2;
+  --accion: #2f6b34; --sobre-accion: #ffffff; --error: #a32a1c;
+  --prote: #b9472f; --carbo: #d69a1c; --grasa: #2a72bd;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #121813; --hoja: #1c241d; --tinta: #e8efe7; --suave: #a0aea2; --linea: #303b32;
+    --accion: #8fcb86; --sobre-accion: #10200f; --error: #ff9d8c;
+    --prote: #c8482f; --carbo: #c4962a; --grasa: #4a90d6;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--fondo); color: var(--tinta);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--accion); outline-offset: 2px; }
+.app {
+  max-width: 34rem; min-height: 100vh; min-height: 100dvh; margin: 0 auto;
+  display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) 1rem 0;
+}
+header { display: flex; align-items: center; gap: .25rem; padding: .5rem 0; }
+header h1 { flex: 1; margin: 0; text-align: center; font-size: 1.05rem; font-weight: 650; }
+.icono {
+  width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: none;
+  display: grid; place-items: center; flex: none;
+}
+.icono svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icono:disabled { opacity: .25; cursor: default; }
+
+.kcal { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 .5rem; margin-top: .5rem; font-variant-numeric: tabular-nums; }
+.kcal strong { font-size: 4rem; line-height: 1; font-weight: 750; letter-spacing: -.04em; }
+.kcal span { color: var(--suave); }
+.barra { display: flex; gap: 2px; height: 1rem; margin: .9rem 0 1rem; border-radius: .3rem; overflow: hidden; background: var(--linea); }
+.barra i { display: block; height: 100%; transition: width .35s ease-out; }
+.macros { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: .5rem; margin: 0; }
+.macros dt { display: flex; align-items: center; gap: .35rem; font-size: .875rem; color: var(--suave); }
+.macros dt[style]::before { content: ""; width: .65rem; height: .65rem; border-radius: .15rem; background: var(--c); }
+.macros dd { margin: 0; font-size: 1.35rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.macros small { display: block; font-size: .875rem; font-weight: 400; color: var(--suave); }
+
+.comidas { list-style: none; margin: 1.5rem 0 0; padding: 0; background: var(--hoja); border-radius: .9rem; overflow: hidden; }
+.comidas li + li { border-top: 1px solid var(--linea); }
+.comidas button {
+  width: 100%; min-height: 3.5rem; padding: .7rem 1rem; border: 0; background: none; text-align: left;
+  display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; align-items: baseline;
+}
+.comidas button:focus-visible { outline-offset: -3px; }
+.comidas b { font-weight: 600; overflow-wrap: anywhere; }
+.comidas .num { font-weight: 650; font-variant-numeric: tabular-nums; white-space: pre; text-align: right; }
+.comidas small.num { font-weight: 400; }
+.comidas small { color: var(--suave); font-size: .875rem; overflow-wrap: anywhere; }
+.vacio { margin: 1.5rem 0 0; color: var(--suave); }
+.suelto { margin-top: .75rem; }
+
+.semana { margin: 1.75rem 0 0; }
+.semana:last-child { margin-bottom: 1.5rem; }
+.semana h2 { margin: 0 0 .5rem; font-size: .95rem; font-weight: 650; }
+.dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: .3rem; }
+.dias button { border: 0; background: none; padding: .25rem 0; font-size: .8rem; color: var(--suave); border-radius: .5rem; font-variant-numeric: tabular-nums; }
+.dias .col { height: 4rem; display: flex; align-items: flex-end; justify-content: center; margin-bottom: .3rem; }
+.dias .col i { width: 60%; min-height: 2px; border-radius: .2rem .2rem 0 0; background: var(--suave); opacity: .55; }
+.dias [aria-current] { color: var(--tinta); font-weight: 700; }
+.dias [aria-current] .col i { background: var(--accion); opacity: 1; }
+.dias span { display: block; }
+.semana p { margin: .5rem 0 0; font-size: .925rem; color: var(--suave); }
+
+.pesoFila { display: flex; align-items: center; gap: .75rem; }
+.pesoFila div { flex: 1; }
+.pesoFila strong { display: block; font-size: 1.6rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.pesoFila span { font-size: .875rem; color: var(--suave); }
+.grafico { display: block; width: 100%; height: auto; margin-top: .75rem; touch-action: pan-y; }
+.grafico .guia { stroke: var(--linea); stroke-width: 1; }
+.grafico .cursor { stroke: var(--suave); stroke-width: 1; }
+.grafico .linea { fill: none; stroke: var(--accion); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.grafico circle { fill: var(--suave); stroke: var(--fondo); stroke-width: 1.5; }
+.grafico text { fill: var(--suave); font-size: 11px; }
+.leyenda { display: flex; gap: 1rem; }
+.leyenda span::before { content: ""; display: inline-block; vertical-align: middle; margin-right: .4rem; width: .5rem; height: .5rem; border-radius: 50%; background: var(--suave); }
+.leyenda span + span::before { width: 1rem; height: 2px; border-radius: 0; background: var(--accion); }
+
+.atajos { display: flex; gap: .4rem; overflow-x: auto; margin: 0 -1rem .5rem; padding: 0 1rem; scrollbar-width: none; }
+.atajos::-webkit-scrollbar { display: none; }
+.atajos button { flex: none; max-width: 11rem; min-height: 2.9rem; padding: .3rem .75rem; border: 1px solid var(--linea); border-radius: .75rem; background: var(--hoja); text-align: left; font-size: .875rem; line-height: 1.25; }
+.atajos button:focus-visible { outline-offset: -3px; }
+.atajos span, .atajos small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atajos small { font-size: .8rem; color: var(--suave); }
+
+.redactar {
+  position: sticky; bottom: 0; margin: auto -1rem 0; padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom));
+  background: var(--fondo); border-top: 1px solid var(--linea);
+}
+.fila { display: flex; gap: .5rem; align-items: flex-end; }
+textarea, input, select {
+  width: 100%; border: 1px solid var(--suave); border-radius: .75rem; background: var(--hoja); padding: .7rem .85rem; font-size: 1rem;
+}
+textarea { resize: none; min-height: 3rem; max-height: 9rem; display: block; }
+.redactar .icono { width: 3rem; height: 3rem; border: 1px solid var(--suave); border-radius: .75rem; background: var(--hoja); }
+.foto { display: flex; align-items: center; gap: .75rem; margin-bottom: .5rem; font-size: .925rem; color: var(--suave); }
+.foto img { width: 4rem; height: 4rem; object-fit: cover; border-radius: .6rem; flex: none; }
+.foto span { flex: 1; }
+.foto button { min-height: 2.75rem; border: 0; background: none; font-weight: 650; text-decoration: underline; color: var(--tinta); }
+::placeholder { color: var(--suave); opacity: 1; }
+.principal, .secundario {
+  min-height: 3rem; padding: 0 1.1rem; border-radius: .75rem; font-weight: 650; flex: none;
+}
+.principal { border: 0; background: var(--accion); color: var(--sobre-accion); }
+.principal:disabled { opacity: .55; cursor: default; }
+.secundario { border: 1px solid var(--linea); background: none; }
+.peligro { color: var(--error); }
+.aviso { margin: 0 0 .5rem; font-size: .925rem; }
+.aviso.error { color: var(--error); }
+.aviso:empty { display: none; }
+.aviso button { border: 0; background: none; padding: .25rem 0 .25rem .5rem; font-weight: 650; text-decoration: underline; }
+
+dialog {
+  width: min(32rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 2rem); overflow: auto;
+  border: 0; border-radius: 1.1rem; padding: 1.25rem; background: var(--fondo); color: var(--tinta);
+}
+dialog::backdrop { background: rgb(0 0 0 / .5); }
+dialog h2 { margin: 0 0 1rem; font-size: 1.25rem; }
+dialog h3 { margin: 1.5rem 0 .5rem; font-size: 1rem; }
+dialog p { margin: .4rem 0; font-size: .925rem; color: var(--suave); }
+dialog a { color: var(--accion); }
+dialog label { display: block; font-size: .925rem; font-weight: 600; margin-top: .75rem; }
+dialog label input, dialog label select { margin-top: .25rem; font-weight: 400; }
+select { min-height: 3rem; }
+.opciones { list-style: none; margin: 1rem 0 0; padding: 0; }
+.opciones li { padding: .8rem 0; border-top: 1px solid var(--linea); display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; align-items: center; }
+.opciones b, .opciones small { display: block; }
+.opciones small { color: var(--suave); font-size: .875rem; }
+.resultado { white-space: pre-line; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .75rem; }
+.acciones { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; }
+.acciones .principal { flex: 1; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <button class="icono" id="antes" aria-label="Día anterior"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+    <h1 id="titulo"></h1>
+    <button class="icono" id="despues" aria-label="Día siguiente"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button class="icono" id="abrirAjustes" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button>
+  </header>
+
+  <main>
+    <div class="kcal"><strong id="kcal">0</strong><span id="kcalMeta">kcal</span></div>
+    <div class="barra" aria-hidden="true">
+      <i id="bP" style="background:var(--prote)"></i><i id="bC" style="background:var(--carbo)"></i><i id="bG" style="background:var(--grasa)"></i>
+    </div>
+    <dl class="macros">
+      <div><dt style="--c:var(--prote)">Proteína</dt><dd id="mP"></dd></div>
+      <div><dt style="--c:var(--carbo)">Carbos</dt><dd id="mC"></dd></div>
+      <div><dt style="--c:var(--grasa)">Grasas</dt><dd id="mG"></dd></div>
+      <div><dt>Fibra</dt><dd id="mF"></dd></div>
+    </dl>
+    <ul class="comidas" id="lista"></ul>
+    <p class="vacio" id="vacio">Nada anotado este día. Escribe abajo lo que comiste.</p>
+    <button type="button" class="secundario suelto" id="repetirDia" hidden>Repetir lo del día anterior</button>
+    <button type="button" class="secundario suelto" id="ideas" hidden>¿Qué puedo comer?</button>
+    <section class="semana">
+      <h2>Kcal de los últimos 7 días</h2>
+      <div class="dias" id="dias"></div>
+      <p id="promedio"></p>
+    </section>
+    <section class="semana">
+      <h2>Peso</h2>
+      <div class="pesoFila">
+        <div><strong id="pesoValor"></strong><span id="pesoNota"></span></div>
+        <button type="button" class="secundario" id="abrirPeso">Anotar peso</button>
+      </div>
+      <div id="pesoGrafico"></div>
+      <p id="gasto"></p>
+    </section>
+  </main>
+
+  <form class="redactar" id="form">
+    <p class="aviso" id="aviso" role="status"></p>
+    <div class="atajos" id="atajos" role="group" aria-label="Comidas frecuentes"></div>
+    <div class="foto" id="foto" hidden>
+      <img id="fotoImg" alt="Foto de tu comida">
+      <span>Si quieres, agrega detalles: cantidades, aceite, relleno.</span>
+      <button type="button" id="quitarFoto">Quitar</button>
+    </div>
+    <div class="fila">
+      <button type="button" class="icono" id="tomarFoto" aria-label="Agregar foto"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <input type="file" id="archivoFoto" accept="image/*" hidden>
+      <textarea id="texto" rows="1" aria-label="Qué comiste" placeholder="¿Qué comiste?" enterkeyhint="send"></textarea>
+      <button class="principal" id="agregar">Agregar</button>
+    </div>
+  </form>
+</div>
+
+<dialog id="dlgComida" aria-labelledby="tComida">
+  <form id="formComida">
+    <h2 id="tComida">Editar comida</h2>
+    <label>Nombre<input id="eN" required maxlength="120" autocomplete="off"></label>
+    <label>Cantidad<input id="eQ" maxlength="200" autocomplete="off"></label>
+    <div class="acciones" style="margin-top:.6rem"><button type="button" class="secundario" id="recalcular">Recalcular con Gemini</button></div>
+    <p id="avisoComida" role="status">Si cambias el nombre o la cantidad, recalcula. También puedes corregir los números a mano.</p>
+    <div class="dos">
+      <label>Kcal<input id="eK" inputmode="decimal"></label>
+      <label>Proteína (g)<input id="eP" inputmode="decimal"></label>
+      <label>Carbos (g)<input id="eC" inputmode="decimal"></label>
+      <label>Grasas (g)<input id="eG" inputmode="decimal"></label>
+      <label>Fibra (g)<input id="eF" inputmode="decimal"></label>
+    </div>
+    <div class="acciones">
+      <button type="button" class="secundario peligro" id="borrar">Borrar</button>
+      <button type="button" class="secundario" data-cerrar>Cancelar</button>
+      <button class="principal">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgAjustes" aria-labelledby="tAjustes">
+  <form id="formAjustes">
+    <h2 id="tAjustes">Ajustes</h2>
+    <label>Clave de Gemini<input id="aClave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <p>Se crea gratis en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>. Queda guardada solo en este dispositivo.</p>
+    <h3>Metas por día</h3>
+    <p>Son opcionales. Deja vacías las que no uses.</p>
+    <div class="dos">
+      <label>Kcal<input id="aK" inputmode="decimal"></label>
+      <label>Proteína (g)<input id="aP" inputmode="decimal"></label>
+      <label>Carbos (g)<input id="aC" inputmode="decimal"></label>
+      <label>Grasas (g)<input id="aG" inputmode="decimal"></label>
+      <label>Fibra (g)<input id="aF" inputmode="decimal"></label>
+    </div>
+    <div class="acciones" style="margin-top:.75rem"><button type="button" class="secundario" id="abrirMeta">Calcular mis metas</button></div>
+    <p id="avisoMetas" role="status"></p>
+    <h3>Para las ideas de comida</h3>
+    <label>Lo que no comes<input id="aNoComo" maxlength="200" autocomplete="off" placeholder="Mariscos, lactosa"></label>
+    <h3>Modelo</h3>
+    <label>Nombre del modelo<input id="aModelo" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <p>No hace falta cambiarlo, salvo que Google retire este.</p>
+    <h3>Respaldo</h3>
+    <p>Tus comidas y tu peso viven solo en este dispositivo. Guarda una copia de vez en cuando. La copia no incluye la clave.</p>
+    <div class="acciones">
+      <button type="button" class="secundario" id="exportar">Guardar copia</button>
+      <button type="button" class="secundario" id="importar">Cargar copia</button>
+      <input type="file" id="archivo" accept=".json,application/json" hidden>
+    </div>
+    <p id="avisoAjustes" role="status"></p>
+    <div class="acciones">
+      <button type="button" class="secundario" data-cerrar>Cancelar</button>
+      <button class="principal">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgClave" aria-labelledby="tClave">
+  <form id="formClave">
+    <h2 id="tClave">Conecta tu Gemini</h2>
+    <p>La app usa Gemini para calcular lo que comes. Necesita una clave, que es gratis.</p>
+    <p>1. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Crea tu clave en Google AI Studio</a> y cópiala.</p>
+    <p>2. Pégala aquí. Queda guardada solo en este dispositivo.</p>
+    <label>Clave de Gemini<input id="bClave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <p id="avisoClave" class="aviso" role="status"></p>
+    <div class="acciones">
+      <button type="button" class="secundario" data-cerrar>Más tarde</button>
+      <button class="principal" id="guardarClave">Conectar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgPeso" aria-labelledby="tPeso">
+  <form id="formPeso">
+    <h2 id="tPeso">Anotar peso</h2>
+    <div class="dos">
+      <label>Peso (kg)<input id="pKg" inputmode="decimal" autocomplete="off"></label>
+      <label>Día<input id="pDia" type="date" required></label>
+    </div>
+    <p id="avisoPeso" role="status"></p>
+    <div class="acciones">
+      <button type="button" class="secundario peligro" id="borrarPeso">Borrar</button>
+      <button type="button" class="secundario" data-cerrar>Cancelar</button>
+      <button class="principal">Guardar</button>
+    </div>
+    <ul class="opciones" id="pesajes"></ul>
+  </form>
+</dialog>
+
+<dialog id="dlgIdeas" aria-labelledby="tIdeas">
+  <h2 id="tIdeas">¿Qué puedo comer?</h2>
+  <p id="avisoIdeas" role="status"></p>
+  <ul class="opciones" id="listaIdeas"></ul>
+  <div class="acciones">
+    <button type="button" class="secundario" data-cerrar>Cerrar</button>
+    <button type="button" class="principal" id="otrasIdeas">Otras ideas</button>
+  </div>
+</dialog>
+
+<dialog id="dlgMeta" aria-labelledby="tMeta">
+  <form id="formMeta">
+    <h2 id="tMeta">Calcular mis metas</h2>
+    <div class="dos">
+      <label>Sexo<select id="cSexo"><option value="h">Hombre</option><option value="m">Mujer</option></select></label>
+      <label>Edad<input id="cEdad" inputmode="numeric" autocomplete="off"></label>
+      <label>Altura (cm)<input id="cAltura" inputmode="decimal" autocomplete="off"></label>
+      <label>Peso (kg)<input id="cPeso" inputmode="decimal" autocomplete="off"></label>
+    </div>
+    <label>Actividad<select id="cActividad">
+      <option value="1.2">Casi todo el día sentado</option>
+      <option value="1.375">Ejercicio 1 a 3 días por semana</option>
+      <option value="1.55">Ejercicio 3 a 5 días por semana</option>
+      <option value="1.725">Ejercicio fuerte casi todos los días</option>
+    </select></label>
+    <label>Objetivo<select id="cObjetivo">
+      <option value="mantener">Mantener mi peso</option>
+      <option value="bajar">Bajar de a poco</option>
+      <option value="subir">Subir de a poco</option>
+    </select></label>
+    <p class="resultado" id="resultado" role="status"></p>
+    <p>Es una estimación para adultos sanos. En embarazo, lactancia o con alguna enfermedad, define tus metas con un profesional.</p>
+    <div class="acciones">
+      <button type="button" class="secundario" data-cerrar>Cancelar</button>
+      <button class="principal" id="usarMeta">Usar estas metas</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const MODELO = "gemini-flash-latest";
+const MODELO_RESERVA = "gemini-3.5-flash-lite"; // se usa si el principal está saturado, sin cupo o retirado
+
+/* ---------- Datos ---------- */
+function leer(clave, def) {
+  try { return JSON.parse(localStorage.getItem(clave)) ?? def; } catch { return def; }
+}
+function guardar(clave, valor) {
+  try { localStorage.setItem(clave, JSON.stringify(valor)); return true; }
+  catch { avisar("No se pudo guardar en este celular. Revisa que no estés en modo incógnito.", true); return false; }
+}
+let comidas = leer("quecomi.comidas", {});           // { "2026-12-28": [{id,n,q,k,p,c,g,f}] }
+let pesos = leer("quecomi.pesos", {});               // { "2026-12-28": 78.4 }
+let ajustes = { clave: "", modelo: MODELO, metas: {}, noComo: "", perfil: null, ...leer("quecomi.ajustes", {}) };
+
+const numero = v => {
+  const n = typeof v === "number" ? v : parseFloat(String(v ?? "").replace(",", "."));
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 10) / 10 : 0;
+};
+const fmt = n => Math.round(n).toLocaleString("es-CL");
+const fmt1 = n => n.toLocaleString("es-CL", { maximumFractionDigits: 1 });
+const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+/* ---------- Fechas (siempre en hora local) ---------- */
+const clave = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const fecha = k => { const [a, m, d] = k.split("-").map(Number); return new Date(a, m - 1, d); };
+const mover = (k, n) => { const d = fecha(k); d.setDate(d.getDate() + n); return clave(d); };
+let hoy = clave(new Date());
+let dia = hoy;
+function nombreDia(k) {
+  if (k === hoy) return "Hoy";
+  if (k === mover(hoy, -1)) return "Ayer";
+  return fecha(k).toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" });
+}
+document.addEventListener("visibilitychange", () => {
+  const ahora = clave(new Date());
+  if (document.hidden || ahora === hoy) return;
+  if (dia === hoy) dia = ahora;
+  hoy = ahora;
+  pintar();
+});
+
+/* ---------- Pantalla ---------- */
+const sumar = k => (comidas[k] || []).reduce((t, x) => ({ k: t.k + x.k, p: t.p + x.p, c: t.c + x.c, g: t.g + x.g, f: t.f + (x.f || 0) }), { k: 0, p: 0, c: 0, g: 0, f: 0 });
+function nodo(tag, texto, clase) {
+  const e = document.createElement(tag);
+  if (texto != null) e.textContent = texto;
+  if (clase) e.className = clase;
+  return e;
+}
+function pintar() {
+  const t = sumar(dia), m = ajustes.metas, lista = comidas[dia] || [];
+  $("titulo").textContent = nombreDia(dia);
+  $("despues").disabled = dia >= hoy;
+  $("kcal").textContent = fmt(t.k);
+  const falta = m.k - t.k;
+  $("kcalMeta").textContent = !m.k ? "kcal"
+    : `de ${fmt(m.k)} kcal, ${falta >= 0 ? `quedan ${fmt(falta)}` : `${fmt(-falta)} de más`}`;
+
+  // La barra reparte las kcal según el macro del que vienen (4/4/9 kcal por gramo).
+  const partes = [t.p * 4, t.c * 4, t.g * 9], total = partes[0] + partes[1] + partes[2];
+  const lleno = !total ? 0 : m.k ? Math.min(1, t.k / m.k) : 1;
+  ["bP", "bC", "bG"].forEach((id, i) => { $(id).style.width = total ? `${partes[i] / total * lleno * 100}%` : "0"; });
+
+  for (const [id, x] of [["mP", "p"], ["mC", "c"], ["mG", "g"], ["mF", "f"]]) {
+    $(id).replaceChildren(`${fmt(t[x])} `, nodo("small", m[x] ? `de ${fmt(m[x])} g` : "g"));
+  }
+
+  $("vacio").hidden = lista.length > 0;
+  $("lista").hidden = !lista.length;
+  $("lista").replaceChildren(...lista.map(x => {
+    const b = nodo("button");
+    b.type = "button";
+    b.append(nodo("b", x.n), nodo("span", `${fmt(x.k)} kcal`, "num"),
+      nodo("small", x.q), nodo("small", `P ${fmt(x.p)}  C ${fmt(x.c)}  G ${fmt(x.g)}`, "num"));
+    b.onclick = () => editar(dia, x.id);
+    const li = nodo("li");
+    li.append(b);
+    return li;
+  }));
+
+  $("repetirDia").hidden = lista.length > 0 || !(comidas[mover(dia, -1)] || []).length;
+  $("ideas").hidden = !(m.k && dia === hoy && falta >= 100);
+  pintarAtajos();
+  pintarPeso();
+
+  const semana = [-6, -5, -4, -3, -2, -1, 0].map(n => mover(hoy, n));
+  const kcals = semana.map(k => sumar(k).k), tope = Math.max(1, ...kcals);
+  $("dias").replaceChildren(...semana.map((k, i) => {
+    const b = nodo("button"), col = nodo("div", null, "col"), barra = nodo("i");
+    b.type = "button";
+    barra.style.height = `${kcals[i] / tope * 100}%`;
+    col.append(barra);
+    b.append(col, nodo("span", fecha(k).toLocaleDateString("es-CL", { weekday: "short" }).replace(".", "")), nodo("span", kcals[i] ? fmt(kcals[i]) : "–"));
+    b.setAttribute("aria-label", `${nombreDia(k)}: ${fmt(kcals[i])} kcal`);
+    if (k === dia) b.setAttribute("aria-current", "date");
+    b.onclick = () => { dia = k; pintar(); scrollTo({ top: 0 }); };
+    return b;
+  }));
+  // El promedio deja fuera el día de hoy, porque todavía no termina.
+  const cerrados = semana.slice(0, -1).map(sumar).filter(x => x.k > 0), media = x => cerrados.reduce((s, d) => s + d[x], 0) / cerrados.length;
+  $("promedio").textContent = cerrados.length > 1 ? `Promedio de ${cerrados.length} días anotados, sin contar hoy: ${fmt(media("k"))} kcal y ${fmt(media("p"))} g de proteína.` : "";
+}
+function avisar(texto, error = false, accion) {
+  const a = $("aviso");
+  a.className = error ? "aviso error" : "aviso";
+  a.replaceChildren(texto || "");
+  if (accion) {
+    const b = nodo("button", accion.texto);
+    b.type = "button";
+    b.onclick = accion.hacer;
+    a.append(b);
+  }
+}
+$("antes").onclick = () => { dia = mover(dia, -1); pintar(); };
+$("despues").onclick = () => { if (dia < hoy) { dia = mover(dia, 1); pintar(); } };
+
+/* ---------- Gemini ---------- */
+const INSTRUCCIONES = `Eres nutricionista y estimas calorías y macronutrientes. La persona vive en Chile: interpreta nombres y porciones chilenas (marraqueta, hallulla, palta, completo, cazuela, etc.).
+Recibes lo que comió como texto, foto o ambos. Devuelve un elemento por cada alimento o plato.
+- "nombre": corto, en español.
+- "cantidad": la porción usada en el cálculo, con gramos o ml aproximados, por ejemplo "2 unidades (100 g)". Si no la dijo, supón una porción habitual.
+- "kcal", "proteina", "carbohidratos", "grasas", "fibra": números para la cantidad TOTAL de ese elemento (todos en gramos menos las kcal), no por 100 g. Los carbohidratos son los disponibles, sin contar la fibra.
+- Si la persona da los valores de la etiqueta, úsalos.
+- En una foto, estima la porción comparando con el plato, los cubiertos o la mano. Incluye solo lo que se ve servido para comer.
+- Si hay foto y texto, el texto manda: corrige o completa lo que se ve, sin contar dos veces el mismo alimento.
+- Si la foto es de una etiqueta nutricional, usa sus valores para la cantidad que diga la persona o, si no la dice, para una porción de la etiqueta.
+- Incluye aceite, azúcar o aderezos solo si los menciona o si son parte normal del plato.
+- Las kcal deben ser coherentes con los macros (4, 4 y 9 kcal por gramo), salvo alcohol o fibra.
+- Si no hay nada comestible, devuelve la lista vacía.
+Responde solo JSON con la forma {"alimentos":[{"nombre":"","cantidad":"","kcal":0,"proteina":0,"carbohidratos":0,"grasas":0,"fibra":0}]}`;
+const INSTRUCCIONES_IDEAS = `Propones comidas sencillas y realistas para una persona adulta que vive en Chile, con ingredientes fáciles de encontrar.
+Recibes la hora, lo que le queda para sus metas de hoy, lo que ya comió, lo que suele comer y lo que no come.
+- Devuelve exactamente 3 opciones distintas entre sí. Cada elemento de la lista es una comida completa para esa hora, no un ingrediente.
+- Ninguna opción supera las kcal que quedan. Si aún faltan comidas en el día, deja espacio para ellas.
+- Prioriza lo que más falta, sobre todo proteína y fibra.
+- Nunca incluyas algo que no come, ni como ingrediente.
+- "nombre": corto. "cantidad": ingredientes con gramos o unidades, en una línea.
+- Los números son para la porción completa, en gramos menos las kcal. Los carbohidratos no incluyen la fibra.
+Responde solo JSON con la forma {"alimentos":[{"nombre":"","cantidad":"","kcal":0,"proteina":0,"carbohidratos":0,"grasas":0,"fibra":0}]}`;
+const ESQUEMA = {
+  type: "object",
+  properties: {
+    alimentos: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          nombre: { type: "string" }, cantidad: { type: "string" }, kcal: { type: "number" },
+          proteina: { type: "number" }, carbohidratos: { type: "number" }, grasas: { type: "number" }, fibra: { type: "number" }
+        },
+        required: ["nombre", "cantidad", "kcal", "proteina", "carbohidratos", "grasas", "fibra"]
+      }
+    }
+  },
+  required: ["alimentos"]
+};
+class ErrorGemini extends Error {
+  constructor(mensaje, tipo) { super(mensaje); this.tipo = tipo; }
+}
+async function llamar(modelo, instrucciones, partes) {
+  const corte = new AbortController(), reloj = setTimeout(() => corte.abort(), 45000);
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": ajustes.clave },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: instrucciones }] },
+        contents: [{ role: "user", parts: partes }],
+        generationConfig: { responseMimeType: "application/json", responseJsonSchema: ESQUEMA }
+      }),
+      signal: corte.signal
+    });
+    const datos = await r.json().catch(() => ({}));
+    if (r.ok) return datos;
+    const detalle = JSON.stringify(datos.error || "");
+    if (r.status === 401 || r.status === 403 || detalle.includes("API_KEY_INVALID"))
+      throw new ErrorGemini("Google rechazó la clave. Si la acabas de crear, espera un minuto; si no, revísala.", "clave");
+    if (r.status === 429) throw new ErrorGemini("Se acabó el cupo de Gemini por ahora. Espera un rato y prueba de nuevo.", "reserva");
+    if (r.status === 404) throw new ErrorGemini("Ese modelo de Gemini ya no existe. Cámbialo en Ajustes.", "reserva");
+    if (r.status >= 500) throw new ErrorGemini("Gemini está saturado. Prueba de nuevo en un momento.", "reserva");
+    throw new ErrorGemini(`Gemini respondió con un error: ${datos.error?.message || r.status}`, "otro");
+  } catch (e) {
+    if (e instanceof ErrorGemini) throw e;
+    if (e.name === "AbortError") throw new ErrorGemini("Gemini tardó demasiado. Prueba de nuevo.", "otro");
+    throw new ErrorGemini("No hay conexión con Gemini. Revisa tu internet.", "otro");
+  } finally { clearTimeout(reloj); }
+}
+function estimar(texto, foto) {
+  const partes = [];
+  if (foto) partes.push({ inlineData: { mimeType: "image/jpeg", data: foto.split(",")[1] } });
+  partes.push({ text: texto || "Esto es lo que comí." });
+  return pedir(INSTRUCCIONES, partes);
+}
+async function pedir(instrucciones, partes) {
+  let datos;
+  try { datos = await llamar(ajustes.modelo, instrucciones, partes); }
+  catch (e) {
+    if (e.tipo !== "reserva" || ajustes.modelo === MODELO_RESERVA) throw e;
+    try { datos = await llamar(MODELO_RESERVA, instrucciones, partes); } catch { throw e; }
+  }
+  const salida = (datos.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("");
+  let alimentos;
+  try { alimentos = JSON.parse(salida.replace(/^\s*```(?:json)?|```\s*$/g, "")).alimentos; } catch { /* se maneja abajo */ }
+  if (!Array.isArray(alimentos)) throw new ErrorGemini("No entendí la respuesta de Gemini. Prueba de nuevo.", "otro");
+  return alimentos.filter(a => a && a.nombre).map(a => ({
+    id: nuevoId(), n: String(a.nombre).slice(0, 120), q: String(a.cantidad || "").slice(0, 200),
+    k: numero(a.kcal), p: numero(a.proteina), c: numero(a.carbohidratos), g: numero(a.grasas), f: numero(a.fibra)
+  }));
+}
+
+/* ---------- Anotar ---------- */
+const caja = $("texto");
+function ajustarAlto() { caja.style.height = "auto"; caja.style.height = `${caja.scrollHeight + 2}px`; }
+caja.addEventListener("input", () => { ajustarAlto(); pintarAtajos(); });
+caja.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); }
+});
+
+// La foto se achica antes de enviarla y no se guarda: solo quedan los valores.
+let foto = null;
+function ponerFoto(url) {
+  foto = url;
+  $("foto").hidden = !url;
+  pintarAtajos();
+  if (url) $("fotoImg").src = url; else $("fotoImg").removeAttribute("src");
+}
+async function achicar(archivo, lado = 1280) {
+  const img = await createImageBitmap(archivo);
+  const f = Math.min(1, lado / Math.max(img.width, img.height)), lienzo = nodo("canvas");
+  lienzo.width = Math.max(1, Math.round(img.width * f)); lienzo.height = Math.max(1, Math.round(img.height * f));
+  const ctx = lienzo.getContext("2d");
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+  ctx.drawImage(img, 0, 0, lienzo.width, lienzo.height);
+  img.close();
+  return lienzo.toDataURL("image/jpeg", .82);
+}
+$("tomarFoto").onclick = () => { if (!ocupado) $("archivoFoto").click(); };
+$("quitarFoto").onclick = () => { if (!ocupado) ponerFoto(null); };
+$("archivoFoto").onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try { ponerFoto(await achicar(f)); avisar(""); }
+  catch { avisar("No pude abrir esa foto. Prueba con otra.", true); }
+  e.target.value = "";
+};
+let ocupado = false;
+
+// Suma comidas a un día y ofrece deshacer. alDeshacer repone lo que estaba escrito.
+function anotar(destino, nuevas, alDeshacer) {
+  comidas[destino] = [...(comidas[destino] || []), ...nuevas];
+  if (!guardar("quecomi.comidas", comidas)) { pintar(); return false; }
+  const ids = new Set(nuevas.map(x => x.id));
+  pintar();
+  avisar(`Anotado: ${fmt(nuevas.reduce((s, x) => s + x.k, 0))} kcal.`, false, { texto: "Deshacer", hacer: () => {
+    comidas[destino] = (comidas[destino] || []).filter(x => !ids.has(x.id));
+    guardar("quecomi.comidas", comidas);
+    alDeshacer?.(); avisar(""); pintar();
+  } });
+  return true;
+}
+const copiar = x => ({ ...x, id: nuevoId() });
+
+// Frecuentes: lo que más repites, dándole más peso a lo reciente. Se anotan sin usar Gemini.
+const normal = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+function frecuentes(filtro = "", tope = 8) {
+  const vistos = new Map();
+  for (const k of Object.keys(comidas).sort()) {
+    const edad = (fecha(hoy) - fecha(k)) / 864e5;
+    for (const x of comidas[k]) {
+      const id = `${normal(x.n)}|${normal(x.q)}`;
+      vistos.set(id, { x, puntos: (vistos.get(id)?.puntos || 0) + 0.5 ** (edad / 30) });
+    }
+  }
+  const f = normal(filtro);
+  return [...vistos.values()].filter(v => normal(v.x.n).includes(f)).sort((a, b) => b.puntos - a.puntos).slice(0, tope).map(v => v.x);
+}
+function pintarAtajos() {
+  const l = foto ? [] : frecuentes(caja.value);
+  $("atajos").hidden = !l.length;
+  $("atajos").replaceChildren(...l.map(x => {
+    const b = nodo("button");
+    b.type = "button";
+    b.append(nodo("span", x.n), nodo("small", `${fmt(x.k)} kcal${x.q ? `, ${x.q}` : ""}`));
+    b.onclick = () => {
+      if (ocupado) return;
+      const escrito = caja.value;
+      caja.value = ""; ajustarAlto();
+      anotar(dia, [copiar(x)], () => { caja.value = escrito; ajustarAlto(); });
+    };
+    return b;
+  }));
+}
+$("repetirDia").onclick = () => anotar(dia, (comidas[mover(dia, -1)] || []).map(copiar));
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const texto = caja.value.trim(), imagen = foto;
+  if (ocupado || (!texto && !imagen)) return;
+  if (!ajustes.clave) return pedirClave();
+  const destino = dia; // si cambias de día mientras calcula, igual queda en el correcto
+  ocupado = true; $("agregar").disabled = true; caja.readOnly = true;
+  avisar("Calculando…");
+  try {
+    const nuevas = await estimar(texto, imagen);
+    if (!nuevas.length) return avisar(imagen ? "No encontré ninguna comida en esa foto." : "No encontré ninguna comida en ese texto.", true);
+    if (anotar(destino, nuevas, () => { caja.value = texto; ajustarAlto(); ponerFoto(imagen); })) {
+      caja.value = ""; ajustarAlto(); ponerFoto(null);
+    }
+  } catch (err) {
+    avisar(err.message, true, err.tipo === "clave" ? { texto: "Cambiar clave", hacer: pedirClave } : undefined);
+  } finally { ocupado = false; $("agregar").disabled = false; caja.readOnly = false; }
+});
+
+/* ---------- Editar ---------- */
+let enEdicion = null;
+const AYUDA_EDITAR = $("avisoComida").textContent;
+function editar(k, id) {
+  const x = (comidas[k] || []).find(y => y.id === id);
+  if (!x) return;
+  enEdicion = { k, id };
+  $("eN").value = x.n; $("eQ").value = x.q;
+  $("eK").value = x.k; $("eP").value = x.p; $("eC").value = x.c; $("eG").value = x.g; $("eF").value = x.f || 0;
+  $("avisoComida").textContent = AYUDA_EDITAR;
+  $("recalcular").disabled = false;
+  $("dlgComida").showModal();
+}
+$("recalcular").onclick = async () => {
+  const actual = enEdicion, texto = [$("eN").value.trim(), $("eQ").value.trim()].filter(Boolean).join(": ");
+  const decir = t => { if (enEdicion === actual) $("avisoComida").textContent = t; };
+  if (!texto) return;
+  if (!ajustes.clave) return decir("Falta tu clave de Gemini. Ponla en Ajustes.");
+  $("recalcular").disabled = true;
+  decir("Calculando…");
+  try {
+    const l = await estimar(texto);
+    if (enEdicion !== actual) return; // se abrió otra comida mientras calculaba
+    if (!l.length) return decir("No reconocí esa comida.");
+    for (const [id, x] of [["eK", "k"], ["eP", "p"], ["eC", "c"], ["eG", "g"], ["eF", "f"]]) $(id).value = numero(l.reduce((s, y) => s + y[x], 0));
+    decir("Listo. Revisa los números y toca Guardar.");
+  } catch (err) { decir(err.message); }
+  finally { if (enEdicion === actual) $("recalcular").disabled = false; }
+};
+$("formComida").addEventListener("submit", e => {
+  e.preventDefault();
+  const x = (comidas[enEdicion.k] || []).find(y => y.id === enEdicion.id);
+  if (x) Object.assign(x, { n: $("eN").value.trim() || x.n, q: $("eQ").value.trim(), k: numero($("eK").value), p: numero($("eP").value), c: numero($("eC").value), g: numero($("eG").value), f: numero($("eF").value) });
+  guardar("quecomi.comidas", comidas);
+  $("dlgComida").close(); pintar();
+});
+$("borrar").onclick = () => {
+  const { k, id } = enEdicion, antes = comidas[k] || [], i = antes.findIndex(y => y.id === id), x = antes[i];
+  $("dlgComida").close();
+  if (!x) return;
+  comidas[k] = antes.filter(y => y.id !== id);
+  guardar("quecomi.comidas", comidas); pintar();
+  avisar(`Borrado: ${x.n}.`, false, { texto: "Deshacer", hacer: () => {
+    const l = [...(comidas[k] || [])]; l.splice(i, 0, x); comidas[k] = l;
+    guardar("quecomi.comidas", comidas); avisar(""); pintar();
+  } });
+};
+
+/* ---------- Ajustes ---------- */
+const CAMPOS_META = [["aK", "k"], ["aP", "p"], ["aC", "c"], ["aG", "g"], ["aF", "f"]];
+const llenarMetas = m => { for (const [id, x] of CAMPOS_META) $(id).value = m[x] || ""; };
+function abrirAjustes() {
+  $("aClave").value = ajustes.clave; $("aModelo").value = ajustes.modelo;
+  llenarMetas(ajustes.metas);
+  $("aNoComo").value = ajustes.noComo;
+  $("avisoMetas").textContent = "";
+  $("avisoAjustes").textContent = "";
+  $("dlgAjustes").showModal();
+}
+$("abrirAjustes").onclick = abrirAjustes;
+$("formAjustes").addEventListener("submit", e => {
+  e.preventDefault();
+  ajustes = {
+    ...ajustes,
+    clave: $("aClave").value.trim(),
+    modelo: $("aModelo").value.trim().replace(/^models\//, "") || MODELO,
+    noComo: $("aNoComo").value.trim(),
+    metas: Object.fromEntries(CAMPOS_META.map(([id, x]) => [x, numero($(id).value)]))
+  };
+  avisar("");
+  guardar("quecomi.ajustes", ajustes);
+  navigator.storage?.persist?.().catch(() => {});
+  $("dlgAjustes").close(); pintar();
+});
+document.querySelectorAll("[data-cerrar]").forEach(b => { b.onclick = () => b.closest("dialog").close(); });
+
+/* ---------- Primera vez: clave ---------- */
+function pedirClave() {
+  $("bClave").value = ajustes.clave;
+  $("avisoClave").textContent = "";
+  $("dlgClave").showModal();
+}
+$("formClave").addEventListener("submit", async e => {
+  e.preventDefault();
+  const c = $("bClave").value.trim(), decir = t => { $("avisoClave").textContent = t; };
+  if (!c) return decir("Pega tu clave para continuar.");
+  $("guardarClave").disabled = true;
+  decir("Probando la clave…");
+  let estado = 0; // 0: no se pudo comprobar
+  try { estado = (await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", { headers: { "x-goog-api-key": c } })).status; } catch { /* sin conexión */ }
+  $("guardarClave").disabled = false;
+  if ([400, 401, 403].includes(estado)) return decir("Google no aceptó esa clave. Revisa que esté completa. Si la acabas de crear, espera un minuto.");
+  ajustes.clave = c;
+  if (!guardar("quecomi.ajustes", ajustes)) return decir("Este navegador no deja guardar datos. Prueba sin modo incógnito.");
+  navigator.storage?.persist?.().catch(() => {});
+  $("dlgClave").close();
+  avisar(estado === 200 ? "Gemini conectado. Escribe lo que comiste o agrega una foto." : "Clave guardada, pero no pude comprobarla. Prueba anotando algo.");
+});
+
+/* ---------- Peso ---------- */
+const diasEntre = (a, b) => Math.round((fecha(b) - fecha(a)) / 864e5);
+const pesoValido = n => n >= 20 && n <= 400;
+// El peso salta de un día a otro por agua y sal; la tendencia lo suaviza (10% de peso nuevo por día).
+function tendencia() {
+  let t = null, antes = null;
+  return Object.keys(pesos).sort().map(k => {
+    t = t === null ? pesos[k] : t + (1 - 0.9 ** diasEntre(antes, k)) * (pesos[k] - t);
+    antes = k;
+    return { k, kg: pesos[k], t };
+  });
+}
+// Gasto real: lo que comes en promedio menos lo que explica el cambio de peso (1 kg equivale a unas 7.700 kcal).
+// Devuelve null si faltan datos para que el número sea confiable.
+function gastoReal() {
+  const l = tendencia().filter(x => x.k >= mover(hoy, -28));
+  if (l.length < 6) return null;
+  const ini = l[0].k, fin = l.at(-1).k, tramo = diasEntre(ini, fin);
+  if (tramo < 14) return null;
+  const kcals = [];
+  for (let k = ini; k <= fin && k < hoy; k = mover(k, 1)) { const v = sumar(k).k; if (v >= 600) kcals.push(v); } // menos de 600: día a medio anotar
+  if (kcals.length < tramo * .7) return null;
+  const xs = l.map(x => diasEntre(ini, x.k)), mx = xs.reduce((a, b) => a + b) / l.length, my = l.reduce((a, x) => a + x.kg, 0) / l.length;
+  const pendiente = l.reduce((a, x, i) => a + (xs[i] - mx) * (x.kg - my), 0) / xs.reduce((a, x) => a + (x - mx) ** 2, 0);
+  const g = Math.round((kcals.reduce((a, b) => a + b) / kcals.length - pendiente * 7700) / 10) * 10;
+  return g >= 1000 && g <= 6000 ? g : null;
+}
+const corta = k => fecha(k).toLocaleDateString("es-CL", { day: "numeric", month: "short" }).replace(".", "");
+function pintarPeso() {
+  const l = tendencia(), u = l.at(-1);
+  $("pesoValor").hidden = !u;
+  $("pesoGrafico").replaceChildren();
+  $("gasto").textContent = "";
+  if (!u) { $("pesoNota").textContent = "Pésate de vez en cuando para ver tu tendencia."; return; }
+  $("pesoValor").textContent = `${fmt1(u.t)} kg`;
+  const previo = l.filter(x => diasEntre(x.k, u.k) >= 7).at(-1);
+  const dif = previo ? Math.round((u.t - previo.t) * 10) / 10 : 0;
+  $("pesoNota").textContent = `Tendencia. Último pesaje: ${fmt1(u.kg)} kg.`
+    + (previo ? ` ${dif ? `${fmt1(Math.abs(dif))} kg ${dif < 0 ? "menos" : "más"} que` : "Igual que"} hace ${diasEntre(previo.k, u.k)} días.` : "");
+  const g = gastoReal();
+  $("gasto").textContent = g ? `Según lo que anotas y tu peso, gastas unas ${fmt(g)} kcal al día. Vale solo si anotas todo lo que comes.`
+    : "Para estimar cuánto gastas al día, anota todo lo que comes y pésate al menos 6 veces en dos semanas o más.";
+  const v = l.filter(x => diasEntre(x.k, hoy) <= 90);
+  if (v.length > 1) $("pesoGrafico").append(...graficoPeso(v));
+}
+function graficoPeso(v) {
+  const W = 340, H = 130, izq = 6, der = 298, arr = 10, aba = 104;
+  const svg = (tag, attrs, texto) => {
+    const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const a in attrs) e.setAttribute(a, attrs[a]);
+    if (texto != null) e.textContent = texto;
+    return e;
+  };
+  const todos = v.flatMap(x => [x.kg, x.t]), medio = (Math.max(...todos) + Math.min(...todos)) / 2;
+  const alto = Math.max(2, Math.max(...todos) - Math.min(...todos)) / 2, total = diasEntre(v[0].k, v.at(-1).k);
+  const px = k => izq + diasEntre(v[0].k, k) / total * (der - izq), py = n => arr + (medio + alto - n) / (2 * alto) * (aba - arr);
+  const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "grafico", role: "img", "aria-label": `Peso desde el ${corta(v[0].k)} hasta el ${corta(v.at(-1).k)}. Tendencia: de ${fmt1(v[0].t)} a ${fmt1(v.at(-1).t)} kg.` });
+  for (const n of [medio + alto, medio, medio - alto]) {
+    s.append(svg("line", { class: "guia", x1: izq, x2: der, y1: py(n), y2: py(n) }), svg("text", { x: der + 8, y: py(n) + 4 }, fmt1(n)));
+  }
+  s.append(svg("text", { x: izq, y: H - 6 }, corta(v[0].k)), svg("text", { x: der, y: H - 6, "text-anchor": "end" }, corta(v.at(-1).k)));
+  for (const x of v) s.append(svg("circle", { cx: px(x.k), cy: py(x.kg), r: v.length > 30 ? 3 : 4 }));
+  s.append(svg("path", { class: "linea", d: v.map((x, i) => `${i ? "L" : "M"}${px(x.k).toFixed(1)} ${py(x.t).toFixed(1)}`).join("") }));
+  const cursor = svg("line", { class: "cursor", y1: arr, y2: aba, visibility: "hidden" });
+  s.append(cursor);
+  const pie = nodo("p", null, "leyenda");
+  const leyenda = () => pie.replaceChildren(nodo("span", "Cada pesaje"), nodo("span", "Tendencia"));
+  leyenda();
+  const leer = e => {
+    const c = s.getBoundingClientRect(), x = (e.clientX - c.left) / c.width * W;
+    const m = v.reduce((a, b) => Math.abs(px(b.k) - x) < Math.abs(px(a.k) - x) ? b : a);
+    cursor.setAttribute("x1", px(m.k)); cursor.setAttribute("x2", px(m.k)); cursor.setAttribute("visibility", "visible");
+    pie.replaceChildren(nodo("span", `${corta(m.k)}: ${fmt1(m.kg)} kg`), nodo("span", `${fmt1(m.t)} kg`));
+  };
+  s.addEventListener("pointermove", leer);
+  s.addEventListener("pointerdown", leer);
+  s.addEventListener("pointerleave", () => { cursor.setAttribute("visibility", "hidden"); leyenda(); });
+  return [s, pie];
+}
+function elegirPesaje(k) {
+  $("pDia").value = k;
+  $("pKg").value = pesos[k] ? String(pesos[k]).replace(".", ",") : "";
+  $("borrarPeso").hidden = !pesos[k];
+  $("avisoPeso").textContent = "";
+}
+$("abrirPeso").onclick = () => {
+  $("pDia").max = hoy;
+  elegirPesaje(dia);
+  $("pesajes").replaceChildren(...Object.keys(pesos).sort().reverse().slice(0, 10).map(k => {
+    const li = nodo("li"), b = nodo("button", "Editar", "secundario");
+    b.type = "button";
+    b.setAttribute("aria-label", `Editar el peso del ${corta(k)}`);
+    b.onclick = () => { elegirPesaje(k); $("pKg").focus(); };
+    li.append(nodo("span", `${corta(k)}: ${fmt1(pesos[k])} kg`), b);
+    return li;
+  }));
+  $("dlgPeso").showModal();
+};
+$("pDia").onchange = () => elegirPesaje($("pDia").value);
+$("formPeso").addEventListener("submit", e => {
+  e.preventDefault();
+  const kg = numero($("pKg").value), k = $("pDia").value;
+  if (!pesoValido(kg)) { $("avisoPeso").textContent = "Escribe tu peso en kg, por ejemplo 72,5."; return; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || k > hoy) { $("avisoPeso").textContent = "Elige un día que ya pasó o el de hoy."; return; }
+  pesos[k] = kg;
+  guardar("quecomi.pesos", pesos);
+  $("dlgPeso").close(); pintar();
+});
+$("borrarPeso").onclick = () => {
+  const k = $("pDia").value, kg = pesos[k];
+  delete pesos[k];
+  guardar("quecomi.pesos", pesos);
+  $("dlgPeso").close(); pintar();
+  avisar(`Borrado: ${fmt1(kg)} kg del ${corta(k)}.`, false, { texto: "Deshacer", hacer: () => { pesos[k] = kg; guardar("quecomi.pesos", pesos); avisar(""); pintar(); } });
+};
+
+/* ---------- Calculadora de metas ---------- */
+// Mifflin-St Jeor por actividad, o el gasto real si ya hay datos suficientes.
+function calcularMeta(d, real) {
+  if (!d.edad || !d.altura || !d.peso) return { error: "Completa edad, altura y peso." };
+  if (d.edad < 18) return { error: "Esta fórmula no sirve para menores de 18. Mejor verlo con un pediatra o nutricionista." };
+  if (d.edad > 100 || d.altura < 120 || d.altura > 230 || !pesoValido(d.peso)) return { error: "Revisa los datos: la altura va en centímetros y el peso en kilos." };
+  const m2 = (d.altura / 100) ** 2;
+  if (d.objetivo === "bajar" && d.peso / m2 < 18.5) return { error: "Con ese peso y altura no conviene bajar. Elige mantener o subir." };
+  const basal = 10 * d.peso + 6.25 * d.altura - 5 * d.edad + (d.sexo === "h" ? 5 : -161);
+  const gasto = real || basal * d.actividad;
+  const k = Math.ceil(Math.max(gasto * { bajar: .85, mantener: 1, subir: 1.1 }[d.objetivo], basal) / 10) * 10; // nunca bajo el gasto en reposo
+  const ref = Math.min(d.peso, 25 * m2), p = Math.round(ref * (d.objetivo === "bajar" ? 1.8 : 1.6)), g = Math.round(Math.max(k * .28 / 9, ref * .6));
+  return { gasto, metas: { k, p, g, c: Math.max(0, Math.round((k - p * 4 - g * 9) / 4)), f: Math.round(k * .014) } };
+}
+const datosMeta = () => ({ sexo: $("cSexo").value, edad: numero($("cEdad").value), altura: numero($("cAltura").value), peso: numero($("cPeso").value), actividad: Number($("cActividad").value), objetivo: $("cObjetivo").value });
+function pintarMeta() {
+  const real = gastoReal(), r = calcularMeta(datosMeta(), real);
+  $("usarMeta").disabled = !!r.error;
+  $("resultado").textContent = r.error || `Gastas unas ${fmt(r.gasto)} kcal al día, ${real ? "según tus propios registros" : "según la fórmula"}.\nTu meta: ${fmt(r.metas.k)} kcal, con ${r.metas.p} g de proteína, ${r.metas.c} g de carbos, ${r.metas.g} g de grasas y ${r.metas.f} g de fibra.`;
+}
+$("abrirMeta").onclick = () => {
+  const p = ajustes.perfil || {}, u = tendencia().at(-1);
+  $("cSexo").value = p.sexo || "h"; $("cEdad").value = p.edad || ""; $("cAltura").value = p.altura || "";
+  $("cPeso").value = u ? numero(u.t) : p.peso || "";
+  $("cActividad").value = String(p.actividad || 1.2); $("cObjetivo").value = p.objetivo || "mantener";
+  pintarMeta();
+  $("dlgMeta").showModal();
+};
+$("formMeta").addEventListener("input", pintarMeta);
+$("formMeta").addEventListener("submit", e => {
+  e.preventDefault();
+  const d = datosMeta(), r = calcularMeta(d, gastoReal());
+  if (r.error) return;
+  ajustes.perfil = d;
+  llenarMetas(r.metas);
+  $("avisoMetas").textContent = "Metas calculadas. Toca Guardar para usarlas.";
+  $("dlgMeta").close();
+});
+
+/* ---------- Ideas ---------- */
+let pedidoIdeas = 0;
+async function buscarIdeas() {
+  const yo = ++pedidoIdeas, t = sumar(hoy), m = ajustes.metas, decir = x => { $("avisoIdeas").textContent = x; };
+  $("listaIdeas").replaceChildren();
+  if (!ajustes.clave) return decir("Falta tu clave de Gemini. Ponla en Ajustes.");
+  $("otrasIdeas").disabled = true;
+  decir("Pensando ideas…");
+  const queda = [["k", "kcal"], ["p", "g de proteína"], ["c", "g de carbohidratos"], ["g", "g de grasas"], ["f", "g de fibra"]]
+    .filter(([x]) => m[x]).map(([x, u]) => `${Math.max(0, Math.round(m[x] - t[x]))} ${u}`).join(", ");
+  const texto = [
+    `Hora: ${new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })}`, `Me queda hoy: ${queda}`,
+    `Ya comí hoy: ${(comidas[hoy] || []).map(x => x.n).join(", ") || "nada todavía"}`,
+    `Suelo comer: ${frecuentes("", 15).map(x => x.n).join(", ") || "sin datos"}`, `No como: ${ajustes.noComo || "sin restricciones"}`
+  ].join("\n");
+  try {
+    const l = (await pedir(INSTRUCCIONES_IDEAS, [{ text: texto }])).slice(0, 3);
+    if (yo !== pedidoIdeas) return;
+    if (!l.length) return decir("No llegaron ideas. Prueba de nuevo.");
+    decir(`Te quedan ${fmt(Math.max(0, m.k - t.k))} kcal hoy. Si tienes alergias, revisa siempre los ingredientes.`);
+    $("listaIdeas").replaceChildren(...l.map(x => {
+      const li = nodo("li"), caja = nodo("div"), b = nodo("button", "Anotar", "secundario");
+      b.type = "button";
+      b.setAttribute("aria-label", `Anotar ${x.n}`);
+      b.onclick = () => { $("dlgIdeas").close(); anotar(hoy, [x]); };
+      caja.append(nodo("b", x.n), nodo("small", x.q), nodo("small", `${fmt(x.k)} kcal, ${fmt(x.p)} g de proteína`));
+      li.append(caja, b);
+      return li;
+    }));
+  } catch (err) { if (yo === pedidoIdeas) decir(err.message); }
+  finally { if (yo === pedidoIdeas) $("otrasIdeas").disabled = false; }
+}
+$("ideas").onclick = () => { $("dlgIdeas").showModal(); buscarIdeas(); };
+$("otrasIdeas").onclick = buscarIdeas;
+
+/* ---------- Respaldo ---------- */
+$("exportar").onclick = async () => {
+  const nombre = `que-comi-${hoy}.json`;
+  const archivo = new File([JSON.stringify({ app: "que-comi", version: 1, metas: ajustes.metas, noComo: ajustes.noComo, perfil: ajustes.perfil, pesos, comidas }, null, 1)], nombre, { type: "application/json" });
+  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [archivo] })) {
+    try { await navigator.share({ files: [archivo] }); return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  const a = nodo("a"), url = URL.createObjectURL(archivo);
+  a.href = url; a.download = nombre; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+};
+$("importar").onclick = () => $("archivo").click();
+$("archivo").onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (d.app !== "que-comi" || typeof d.comidas !== "object" || !d.comidas) throw 0;
+    let n = 0;
+    for (const [k, l] of Object.entries(d.comidas)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !Array.isArray(l)) continue;
+      const ya = new Set((comidas[k] || []).map(x => x.id));
+      const nuevas = l.filter(x => x && x.n && !ya.has(x.id)).map(x => ({ id: String(x.id || nuevoId()), n: String(x.n), q: String(x.q || ""), k: numero(x.k), p: numero(x.p), c: numero(x.c), g: numero(x.g), f: numero(x.f) }));
+      if (nuevas.length) comidas[k] = [...(comidas[k] || []), ...nuevas];
+      n += nuevas.length;
+    }
+    let w = 0;
+    for (const [k, kg] of Object.entries(d.pesos || {})) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && !pesos[k] && pesoValido(numero(kg))) { pesos[k] = numero(kg); w++; }
+    }
+    // Las metas y preferencias de la copia solo se usan si aquí todavía no hay.
+    if (d.metas && !Object.values(ajustes.metas).some(Boolean)) {
+      ajustes.metas = Object.fromEntries(CAMPOS_META.map(([, x]) => [x, numero(d.metas[x])]));
+      llenarMetas(ajustes.metas);
+    }
+    if (typeof d.noComo === "string" && !ajustes.noComo) $("aNoComo").value = ajustes.noComo = d.noComo.slice(0, 200);
+    if (d.perfil && typeof d.perfil === "object" && !ajustes.perfil) ajustes.perfil = d.perfil;
+    guardar("quecomi.comidas", comidas); guardar("quecomi.pesos", pesos); guardar("quecomi.ajustes", ajustes); pintar();
+    $("avisoAjustes").textContent = n || w ? `Listo. Comidas agregadas: ${n}. Pesajes agregados: ${w}.` : "No había nada nuevo en esa copia.";
+  } catch { $("avisoAjustes").textContent = "Ese archivo no es una copia de esta app."; }
+};
+
+pintar();
+if (!ajustes.clave) {
+  avisar("Para partir, pon tu clave de Gemini.", false, { texto: "Ponerla", hacer: pedirClave });
+  pedirClave();
+}
+</script>
+</body>
+</html>
