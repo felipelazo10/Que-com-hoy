@@ -197,6 +197,7 @@ dialog .marca input { width: 1.4rem; height: 1.4rem; margin: 0; flex: none; acce
     <div class="menu" id="menu">
       <button class="icono" id="abrirMenu" aria-label="Menú" aria-expanded="false" aria-controls="opcionesMenu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <div id="opcionesMenu" hidden>
+        <button type="button" id="aMano">Anotar a mano</button>
         <button type="button" id="abrirPlatos">Mis platos</button>
         <button type="button" id="abrirAjustes">Ajustes</button>
       </div>
@@ -945,7 +946,7 @@ function prepararComida(nueva) {
   $("recalcular").disabled = false;
   $("avisoComida").textContent = nueva ? "Pon al menos las kcal. Lo demás lo puedes completar después." : AYUDA_EDITAR;
 }
-// Para cuando Gemini no responde: parte con lo que ya estaba escrito.
+// Sin Gemini: parte con lo que ya estaba escrito.
 function anotarAMano(k) {
   enEdicion = { k, nueva: true };
   prepararComida(true);
@@ -954,6 +955,7 @@ function anotarAMano(k) {
   $("dlgComida").showModal();
   $($("eN").value ? "eK" : "eN").focus();
 }
+$("aMano").onclick = () => { if (!ocupado) anotarAMano(dia); };
 $("porciones").addEventListener("click", e => {
   const veces = Number(e.target.closest("button")?.dataset.por);
   if (!veces) return;
