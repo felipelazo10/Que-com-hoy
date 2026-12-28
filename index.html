@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; connect-src https://generativelanguage.googleapis.com">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>Qué comí</title>
@@ -52,7 +52,6 @@ header h1 { flex: 1; margin: 0; text-align: center; font-size: 1.05rem; font-wei
 .menu { position: relative; }
 .menu > div { position: absolute; z-index: 3; top: 100%; right: 0; min-width: 11rem; padding: .35rem; border: 1px solid var(--linea); border-radius: .9rem; background: var(--hoja); box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / .18); }
 .menu > div button { display: block; width: 100%; min-height: 3rem; padding: 0 .85rem; border: 0; border-radius: .6rem; background: none; text-align: left; font-weight: 600; }
-.menu small { font-weight: 400; color: var(--suave); }
 .icono:disabled { opacity: .25; cursor: default; }
 
 .recordatorio { display: flex; flex-wrap: wrap; gap: .5rem; margin: .25rem 0 1rem; padding: .9rem 1rem; border-radius: .9rem; background: var(--hoja); }
@@ -89,6 +88,11 @@ header h1 { flex: 1; margin: 0; text-align: center; font-size: 1.05rem; font-wei
 .semana { margin: 1.75rem 0 0; }
 .semana:last-child { margin-bottom: 1.5rem; }
 .semana h2 { margin: 0 0 .5rem; font-size: .95rem; font-weight: 650; }
+.titular { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .6rem; }
+.titular h2 { margin: 0; }
+.elegir { display: flex; flex: none; padding: .2rem; border-radius: .75rem; background: var(--linea); }
+.elegir button { min-height: 2.5rem; padding: 0 .8rem; border: 0; border-radius: .6rem; background: none; font-size: .875rem; font-weight: 600; }
+.elegir [aria-pressed="true"] { background: var(--hoja); }
 .dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: .3rem; }
 .dias button { border: 0; background: none; padding: .25rem 0; font-size: .8rem; color: var(--suave); border-radius: .5rem; font-variant-numeric: tabular-nums; }
 .dias .col { position: relative; height: 4rem; display: flex; align-items: flex-end; justify-content: center; margin-bottom: .3rem; }
@@ -195,7 +199,6 @@ dialog .marca input { width: 1.4rem; height: 1.4rem; margin: 0; flex: none; acce
       <div id="opcionesMenu" hidden>
         <button type="button" id="abrirPlatos">Mis platos</button>
         <button type="button" id="abrirAjustes">Ajustes</button>
-        <button type="button" id="actualizar">Actualizar <small id="version"></small></button>
       </div>
     </div>
   </header>
@@ -222,7 +225,12 @@ dialog .marca input { width: 1.4rem; height: 1.4rem; margin: 0; flex: none; acce
     <button type="button" class="secundario suelto" id="nuevoPlato" hidden>Guardar como plato</button>
     <button type="button" class="secundario suelto" id="ideas" hidden>¿Qué puedo comer?</button>
     <section class="semana">
-      <h2>Promedio de la semana</h2>
+      <div class="titular">
+        <h2>Promedio de la semana</h2>
+        <div class="elegir" id="elegirSemana" role="group" aria-label="Qué muestra el gráfico">
+          <button type="button" data-ver="k">Kcal</button><button type="button" data-ver="p">Proteína</button>
+        </div>
+      </div>
       <div class="pesoFila promedios" id="promedios">
         <div><strong id="promKcal"></strong><span id="promKcalNota"></span></div>
         <div><strong id="promProte"></strong><span id="promProteNota"></span></div>
@@ -412,7 +420,6 @@ dialog .marca input { width: 1.4rem; height: 1.4rem; margin: 0; flex: none; acce
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const VERSION = 3; // súbela en 1 cada vez que publiques un cambio: el botón Actualizar la compara
 const MODELO = "gemini-flash-latest";
 const MODELO_RESERVA = "gemini-3.5-flash-lite"; // se usa si el principal está saturado, sin cupo, retirado o lento
 const ESPERA_RESERVA = 5000; // ms sin respuesta antes de pedirle también al de reserva
@@ -459,6 +466,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 /* ---------- Pantalla ---------- */
+const DIA_MINIMO = 600; // con menos kcal que esto, el día se considera a medio anotar
 const sumar = k => (comidas[k] || []).reduce((t, x) => ({ k: t.k + x.k, p: t.p + x.p, c: t.c + x.c, g: t.g + x.g, f: t.f + (x.f || 0) }), { k: 0, p: 0, c: 0, g: 0, f: 0 });
 function nodo(tag, texto, clase) {
   const e = document.createElement(tag);
@@ -507,36 +515,41 @@ function pintar() {
   pintarRecordatorio();
 }
 function pintarSemana() {
-  const m = ajustes.metas, semana = [-6, -5, -4, -3, -2, -1, 0].map(n => mover(hoy, n));
-  const kcals = semana.map(k => sumar(k).k), tope = Math.max(1, m.k || 0, ...kcals);
+  const ver = ajustes.semana === "p" ? "p" : "k", meta = ajustes.metas[ver], m = ajustes.metas;
+  const conUnidad = n => ver === "p" ? `${fmt(n)} g` : fmt(n), unidad = ver === "p" ? "g de proteína" : "kcal";
+  for (const b of $("elegirSemana").children) b.setAttribute("aria-pressed", String(b.dataset.ver === ver));
+  const semana = [-6, -5, -4, -3, -2, -1, 0].map(n => mover(hoy, n));
+  const totales = semana.map(k => sumar(k)[ver]), tope = Math.max(1, meta || 0, ...totales);
   $("dias").replaceChildren(...semana.map((k, i) => {
     const b = nodo("button"), col = nodo("div", null, "col"), barra = nodo("i");
     b.type = "button";
-    barra.style.height = `${kcals[i] / tope * 100}%`;
+    barra.style.height = `${totales[i] / tope * 100}%`;
     col.append(barra);
-    if (m.k) { const linea = nodo("b"); linea.style.bottom = `calc(${m.k / tope * 100}% - 2px)`; col.append(linea); }
-    b.append(col, nodo("span", fecha(k).toLocaleDateString("es-CL", { weekday: "short" }).replace(".", "")), nodo("span", kcals[i] ? fmt(kcals[i]) : "–"));
-    b.setAttribute("aria-label", `${nombreDia(k)}: ${fmt(kcals[i])} kcal`);
+    if (meta) { const linea = nodo("b"); linea.style.bottom = `calc(${meta / tope * 100}% - 2px)`; col.append(linea); }
+    b.append(col, nodo("span", fecha(k).toLocaleDateString("es-CL", { weekday: "short" }).replace(".", "")), nodo("span", totales[i] ? conUnidad(totales[i]) : "–"));
+    b.setAttribute("aria-label", `${nombreDia(k)}: ${fmt(totales[i])} ${unidad}`);
     if (k === dia) b.setAttribute("aria-current", "date");
     b.onclick = () => { dia = k; pintar(); scrollTo({ top: 0 }); };
     return b;
   }));
-  // El promedio deja fuera el día de hoy, porque todavía no termina, y los días sin nada anotado.
+  // El promedio deja fuera el día de hoy, porque todavía no termina, y los días sin nada anotado o a medio anotar.
   const resumir = dias => {
-    const l = dias.map(sumar).filter(x => x.k > 0), media = x => Math.round(l.reduce((s, d) => s + d[x], 0) / l.length);
+    const l = dias.map(sumar).filter(x => x.k >= DIA_MINIMO), media = x => Math.round(l.reduce((s, d) => s + d[x], 0) / l.length);
     return { n: l.length, k: media("k"), p: media("p") };
   };
   const esta = resumir(semana.slice(0, -1)), previa = resumir([-13, -12, -11, -10, -9, -8, -7].map(n => mover(hoy, n)));
-  const linea = m.k ? ` La línea punteada es tu meta de ${fmt(m.k)} kcal.` : "";
+  const linea = meta ? ` La línea punteada es tu meta de ${fmt(meta)} ${unidad}.` : "";
+  const cortos = semana.slice(0, -1).filter(k => sumar(k).k > 0 && sumar(k).k < DIA_MINIMO).length;
+  const aparte = cortos ? ` No conté ${cortos === 1 ? "1 día" : `${cortos} días`} a medio anotar, con menos de ${DIA_MINIMO} kcal.` : "";
   $("promedios").hidden = esta.n < 2;
-  if (esta.n < 2) { $("promedio").textContent = `Tu promedio aparece cuando tengas 2 días anotados, sin contar hoy.${linea}`; return; }
+  if (esta.n < 2) { $("promedio").textContent = `Tu promedio aparece cuando tengas 2 días anotados, sin contar hoy.${aparte}${linea}`; return; }
   const comparar = (d, bajo, sobre, igual) => !d ? igual : `${fmt(Math.abs(d))} ${d < 0 ? bajo : sobre}`;
   $("promKcal").textContent = `${fmt(esta.k)} kcal`;
   $("promKcalNota").textContent = m.k ? comparar(esta.k - Math.round(m.k), "bajo tu meta", "sobre tu meta", "Justo en tu meta") : "al día";
   $("promProte").textContent = `${fmt(esta.p)} g`;
   $("promProteNota").textContent = m.p ? `de proteína, meta ${fmt(m.p)} g` : "de proteína";
-  $("promedio").textContent = `Según ${esta.n} días anotados, sin contar hoy.`
-    + (previa.n > 1 ? ` ${comparar(esta.k - previa.k, "kcal menos que", "kcal más que", "Igual que")} la semana anterior.` : "") + linea;
+  $("promedio").textContent = `Según ${esta.n} días anotados, sin contar hoy.${aparte}`
+    + (previa.n > 1 ? ` ${comparar(esta[ver] - previa[ver], `${unidad} menos que`, `${unidad} más que`, "Igual que")} la semana anterior.` : "") + linea;
 }
 // Deslizar una comida hacia la izquierda la borra. Devuelve una función que dice si el último toque fue un deslizamiento.
 function deslizar(li, b, borrar) {
@@ -572,6 +585,12 @@ function deslizar(li, b, borrar) {
   b.addEventListener("pointercancel", () => { if (activo) soltar(); ini = null; });
   return () => fue;
 }
+$("elegirSemana").addEventListener("click", e => {
+  const ver = e.target.closest("button")?.dataset.ver;
+  if (!ver) return;
+  ajustes.semana = ver;
+  guardar("quecomi.ajustes", ajustes); pintarSemana();
+});
 function avisar(texto, error = false, accion) {
   const a = $("aviso");
   a.className = error ? "aviso error" : "aviso";
@@ -591,18 +610,6 @@ $("abrirMenu").onclick = () => abrirMenu($("opcionesMenu").hidden);
 $("opcionesMenu").addEventListener("click", () => abrirMenu(false));
 document.addEventListener("pointerdown", e => { if (!$("menu").contains(e.target)) abrirMenu(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("opcionesMenu").hidden) { abrirMenu(false); $("abrirMenu").focus(); } });
-$("version").textContent = `versión ${VERSION}`;
-$("actualizar").onclick = async () => {
-  if (ocupado) return avisar("Espera a que termine el cálculo y prueba de nuevo.");
-  avisar("Buscando una versión nueva…");
-  try {
-    const r = await fetch(location.pathname, { cache: "reload" });
-    if (!r.ok) throw 0;
-    const nueva = Number(/const VERSION = (\d+)/.exec(await r.text())?.[1]);
-    if (nueva <= VERSION) return avisar(`Ya tienes la última versión publicada (${VERSION}).`);
-    location.reload();
-  } catch { avisar("No pude buscar la versión nueva. Revisa tu internet.", true); }
-};
 $("antes").onclick = () => { dia = mover(dia, -1); pintar(); };
 $("despues").onclick = () => { if (dia < hoy) { dia = mover(dia, 1); pintar(); } };
 
@@ -916,7 +923,7 @@ $("form").addEventListener("submit", async e => {
       ponerPreguntas(dudas.map(p => ({ ...p, k: destino })));
     }
   } catch (err) {
-    avisar(err.message, true, err.tipo === "clave" ? { texto: "Cambiar clave", hacer: pedirClave } : undefined);
+    avisar(err.message, true, err.tipo === "clave" ? { texto: "Cambiar clave", hacer: pedirClave } : { texto: "Anotar a mano", hacer: () => anotarAMano(destino) });
   } finally { clearTimeout(paciencia); ocupado = false; $("agregar").disabled = false; caja.readOnly = false; }
 });
 
@@ -927,11 +934,25 @@ function editar(k, id) {
   const x = (comidas[k] || []).find(y => y.id === id);
   if (!x) return;
   enEdicion = { k, id };
+  prepararComida(false);
   $("eN").value = x.n; $("eQ").value = x.q;
   $("eK").value = x.k; $("eP").value = x.p; $("eC").value = x.c; $("eG").value = x.g; $("eF").value = x.f || 0;
-  $("avisoComida").textContent = AYUDA_EDITAR;
-  $("recalcular").disabled = false;
   $("dlgComida").showModal();
+}
+function prepararComida(nueva) {
+  $("tComida").textContent = nueva ? "Anotar a mano" : "Editar comida";
+  $("porciones").hidden = $("recalcular").hidden = $("borrar").hidden = nueva;
+  $("recalcular").disabled = false;
+  $("avisoComida").textContent = nueva ? "Pon al menos las kcal. Lo demás lo puedes completar después." : AYUDA_EDITAR;
+}
+// Para cuando Gemini no responde: parte con lo que ya estaba escrito.
+function anotarAMano(k) {
+  enEdicion = { k, nueva: true };
+  prepararComida(true);
+  $("eN").value = caja.value.trim().slice(0, 120);
+  for (const id of ["eQ", "eK", "eP", "eC", "eG", "eF"]) $(id).value = "";
+  $("dlgComida").showModal();
+  $($("eN").value ? "eK" : "eN").focus();
 }
 $("porciones").addEventListener("click", e => {
   const veces = Number(e.target.closest("button")?.dataset.por);
@@ -958,8 +979,18 @@ $("recalcular").onclick = async () => {
 };
 $("formComida").addEventListener("submit", e => {
   e.preventDefault();
+  const datos = { q: $("eQ").value.trim(), k: numero($("eK").value), p: numero($("eP").value), c: numero($("eC").value), g: numero($("eG").value), f: numero($("eF").value) };
+  if (enEdicion.nueva) {
+    if (!datos.k) { $("avisoComida").textContent = "Faltan las kcal."; return $("eK").focus(); }
+    const texto = caja.value, imagenes = fotos;
+    $("dlgComida").close();
+    if (anotar(enEdicion.k, [{ id: nuevoId(), n: $("eN").value.trim() || "Comida", ...datos }], () => { caja.value = texto; ajustarAlto(); ponerFotos(imagenes); })) {
+      caja.value = ""; ajustarAlto(); ponerFotos([]);
+    }
+    return;
+  }
   const x = (comidas[enEdicion.k] || []).find(y => y.id === enEdicion.id);
-  if (x) Object.assign(x, { n: $("eN").value.trim() || x.n, q: $("eQ").value.trim(), k: numero($("eK").value), p: numero($("eP").value), c: numero($("eC").value), g: numero($("eG").value), f: numero($("eF").value) });
+  if (x) Object.assign(x, { n: $("eN").value.trim() || x.n, ...datos });
   olvidarPregunta(enEdicion.id);
   guardar("quecomi.comidas", comidas);
   $("dlgComida").close(); pintar();
@@ -1111,7 +1142,7 @@ function gastoReal() {
   const ini = l[0].k, fin = l.at(-1).k, tramo = diasEntre(ini, fin);
   if (tramo < 14) return null;
   const kcals = [];
-  for (let k = ini; k <= fin && k < hoy; k = mover(k, 1)) { const v = sumar(k).k; if (v >= 600) kcals.push(v); } // menos de 600: día a medio anotar
+  for (let k = ini; k <= fin && k < hoy; k = mover(k, 1)) { const v = sumar(k).k; if (v >= DIA_MINIMO) kcals.push(v); }
   if (kcals.length < tramo * .7) return null;
   const xs = l.map(x => diasEntre(ini, x.k)), mx = xs.reduce((a, b) => a + b) / l.length, my = l.reduce((a, x) => a + x.kg, 0) / l.length;
   const pendiente = l.reduce((a, x, i) => a + (xs[i] - mx) * (x.kg - my), 0) / xs.reduce((a, x) => a + (x - mx) ** 2, 0);
