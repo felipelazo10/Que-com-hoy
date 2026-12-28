@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; connect-src https://generativelanguage.googleapis.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>Qué comí</title>
@@ -49,8 +49,14 @@ header h1 { flex: 1; margin: 0; text-align: center; font-size: 1.05rem; font-wei
   display: grid; place-items: center; flex: none;
 }
 .icono svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.menu { position: relative; }
+.menu > div { position: absolute; z-index: 3; top: 100%; right: 0; min-width: 11rem; padding: .35rem; border: 1px solid var(--linea); border-radius: .9rem; background: var(--hoja); box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / .18); }
+.menu > div button { display: block; width: 100%; min-height: 3rem; padding: 0 .85rem; border: 0; border-radius: .6rem; background: none; text-align: left; font-weight: 600; }
+.menu small { font-weight: 400; color: var(--suave); }
 .icono:disabled { opacity: .25; cursor: default; }
 
+.recordatorio { display: flex; flex-wrap: wrap; gap: .5rem; margin: .25rem 0 1rem; padding: .9rem 1rem; border-radius: .9rem; background: var(--hoja); }
+.recordatorio p { flex: 1 0 100%; margin: 0 0 .25rem; }
 .kcal { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 .5rem; margin-top: .5rem; font-variant-numeric: tabular-nums; }
 .kcal strong { font-size: 4rem; line-height: 1; font-weight: 750; letter-spacing: -.04em; }
 .kcal span { color: var(--suave); }
@@ -63,10 +69,14 @@ header h1 { flex: 1; margin: 0; text-align: center; font-size: 1.05rem; font-wei
 .macros small { display: block; font-size: .875rem; font-weight: 400; color: var(--suave); }
 
 .comidas { list-style: none; margin: 1.5rem 0 0; padding: 0; background: var(--hoja); border-radius: .9rem; overflow: hidden; }
+.comidas li { position: relative; overflow: hidden; }
 .comidas li + li { border-top: 1px solid var(--linea); }
+.comidas li.desliza { background: var(--error); }
+.comidas li.desliza::before { content: "Borrar"; position: absolute; inset: 0 1rem 0 auto; display: flex; align-items: center; color: var(--hoja); font-weight: 650; }
 .comidas button {
-  width: 100%; min-height: 3.5rem; padding: .7rem 1rem; border: 0; background: none; text-align: left;
+  width: 100%; min-height: 3.5rem; padding: .7rem 1rem; border: 0; background: var(--hoja); text-align: left;
   display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; align-items: baseline;
+  position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .comidas button:focus-visible { outline-offset: -3px; }
 .comidas b { font-weight: 600; overflow-wrap: anywhere; }
@@ -158,6 +168,7 @@ select { min-height: 3rem; }
 .opciones { list-style: none; margin: 1rem 0 0; padding: 0; }
 .opciones li { padding: .8rem 0; border-top: 1px solid var(--linea); display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; align-items: center; }
 .opciones b, .opciones small { display: block; }
+.opciones .botones { grid-column: 1 / -1; display: flex; gap: .5rem; margin-top: .6rem; }
 .opciones small { color: var(--suave); font-size: .875rem; }
 dialog .marca { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; margin: 0; font-weight: 400; }
 dialog .marca input { width: 1.4rem; height: 1.4rem; margin: 0; flex: none; accent-color: var(--accion); }
@@ -167,6 +178,8 @@ dialog .marca input { width: 1.4rem; height: 1.4rem; margin: 0; flex: none; acce
 .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .75rem; }
 .acciones { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; }
 .acciones .principal { flex: 1; }
+.porciones { display: flex; gap: .5rem; margin-top: .75rem; }
+.porciones button { flex: 1; padding: 0 .5rem; }
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -177,10 +190,22 @@ dialog .marca input { width: 1.4rem; height: 1.4rem; margin: 0; flex: none; acce
     <button class="icono" id="antes" aria-label="Día anterior"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
     <h1 id="titulo"></h1>
     <button class="icono" id="despues" aria-label="Día siguiente"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
-    <button class="icono" id="abrirAjustes" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button>
+    <div class="menu" id="menu">
+      <button class="icono" id="abrirMenu" aria-label="Menú" aria-expanded="false" aria-controls="opcionesMenu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <div id="opcionesMenu" hidden>
+        <button type="button" id="abrirPlatos">Mis platos</button>
+        <button type="button" id="abrirAjustes">Ajustes</button>
+        <button type="button" id="actualizar">Actualizar <small id="version"></small></button>
+      </div>
+    </div>
   </header>
 
   <main>
+    <div class="recordatorio" id="recordatorio" hidden>
+      <p id="textoRecordatorio"></p>
+      <button type="button" class="secundario" id="copiaAhora">Guardar copia</button>
+      <button type="button" class="secundario" id="copiaDespues">Más tarde</button>
+    </div>
     <div class="kcal"><strong id="kcal">0</strong><span id="kcalMeta">kcal</span></div>
     <div class="barra" aria-hidden="true">
       <i id="bP" style="background:var(--prote)"></i><i id="bC" style="background:var(--carbo)"></i><i id="bG" style="background:var(--grasa)"></i>
@@ -194,7 +219,7 @@ dialog .marca input { width: 1.4rem; height: 1.4rem; margin: 0; flex: none; acce
     <ul class="comidas" id="lista"></ul>
     <p class="vacio" id="vacio">Nada anotado este día. Escribe abajo lo que comiste.</p>
     <button type="button" class="secundario suelto" id="repetirDia" hidden>Repetir lo del día anterior</button>
-    <button type="button" class="secundario suelto" id="abrirPlatos" hidden></button>
+    <button type="button" class="secundario suelto" id="nuevoPlato" hidden>Guardar como plato</button>
     <button type="button" class="secundario suelto" id="ideas" hidden>¿Qué puedo comer?</button>
     <section class="semana">
       <h2>Promedio de la semana</h2>
@@ -238,6 +263,11 @@ dialog .marca input { width: 1.4rem; height: 1.4rem; margin: 0; flex: none; acce
     <h2 id="tComida">Editar comida</h2>
     <label>Nombre<input id="eN" required maxlength="120" autocomplete="off"></label>
     <label>Cantidad<input id="eQ" maxlength="200" autocomplete="off"></label>
+    <div class="porciones" id="porciones" role="group" aria-label="Cambiar la porción">
+      <button type="button" class="secundario" data-por="0.5">La mitad</button>
+      <button type="button" class="secundario" data-por="1.5">× 1,5</button>
+      <button type="button" class="secundario" data-por="2">Doble</button>
+    </div>
     <div class="acciones" style="margin-top:.6rem"><button type="button" class="secundario" id="recalcular">Recalcular con Gemini</button></div>
     <p id="avisoComida" role="status">Si cambias el nombre o la cantidad, recalcula. También puedes corregir los números a mano.</p>
     <div class="dos">
@@ -336,17 +366,17 @@ dialog .marca input { width: 1.4rem; height: 1.4rem; margin: 0; flex: none; acce
 <dialog id="dlgPlatos" aria-labelledby="tPlatos">
   <form id="formPlatos">
     <h2 id="tPlatos">Mis platos</h2>
-    <div id="nuevoPlato">
+    <div id="datosPlato">
       <p>Marca lo que lleva y ponle un nombre. Después lo anotas completo con un toque.</p>
       <div id="marcas"></div>
       <label>Nombre<input id="nPlato" maxlength="60" autocomplete="off" placeholder="Mi desayuno"></label>
     </div>
+    <ul class="opciones" id="listaPlatos"></ul>
     <p id="avisoPlatos" class="aviso" role="status"></p>
     <div class="acciones">
       <button type="button" class="secundario" data-cerrar>Cerrar</button>
       <button class="principal" id="guardarPlato">Guardar plato</button>
     </div>
-    <ul class="opciones" id="listaPlatos"></ul>
   </form>
 </dialog>
 
@@ -382,6 +412,7 @@ dialog .marca input { width: 1.4rem; height: 1.4rem; margin: 0; flex: none; acce
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
+const VERSION = 3; // súbela en 1 cada vez que publiques un cambio: el botón Actualizar la compara
 const MODELO = "gemini-flash-latest";
 const MODELO_RESERVA = "gemini-3.5-flash-lite"; // se usa si el principal está saturado, sin cupo, retirado o lento
 const ESPERA_RESERVA = 5000; // ms sin respuesta antes de pedirle también al de reserva
@@ -397,6 +428,7 @@ function guardar(clave, valor) {
 let comidas = leer("quecomi.comidas", {});           // { "2026-12-28": [{id,n,q,k,p,c,g,f}] }
 let platos = leer("quecomi.platos", []);             // [{id,n,l:[{n,q,k,p,c,g,f}]}]
 let pesos = leer("quecomi.pesos", {});               // { "2026-12-28": 78.4 }
+let respaldo = { ultima: "", hasta: "", ...leer("quecomi.respaldo", {}) }; // último día con copia y hasta cuándo no recordar
 let ajustes = { clave: "", modelo: MODELO, metas: {}, noComo: "", perfil: null, ...leer("quecomi.ajustes", {}) };
 
 const numero = v => {
@@ -459,19 +491,20 @@ function pintar() {
     b.type = "button";
     b.append(nodo("b", x.n), nodo("span", `${fmt(x.k)} kcal`, "num"),
       nodo("small", x.q), nodo("small", `P ${fmt(x.p)}  C ${fmt(x.c)}  G ${fmt(x.g)}`, "num"));
-    b.onclick = () => editar(dia, x.id);
-    const li = nodo("li");
+    const li = nodo("li"), k = dia;
     li.append(b);
+    const deslizo = deslizar(li, b, () => borrarComida(k, x.id));
+    b.onclick = () => { if (!deslizo()) editar(k, x.id); };
     return li;
   }));
 
   $("repetirDia").hidden = lista.length > 0 || !(comidas[mover(dia, -1)] || []).length;
   $("ideas").hidden = !(m.k && dia === hoy && falta >= 100);
-  $("abrirPlatos").hidden = !lista.length && !platos.length;
-  $("abrirPlatos").textContent = lista.length ? "Guardar como plato" : "Mis platos";
+  $("nuevoPlato").hidden = !lista.length;
   pintarAtajos();
   pintarPeso();
   pintarSemana();
+  pintarRecordatorio();
 }
 function pintarSemana() {
   const m = ajustes.metas, semana = [-6, -5, -4, -3, -2, -1, 0].map(n => mover(hoy, n));
@@ -505,6 +538,40 @@ function pintarSemana() {
   $("promedio").textContent = `Según ${esta.n} días anotados, sin contar hoy.`
     + (previa.n > 1 ? ` ${comparar(esta.k - previa.k, "kcal menos que", "kcal más que", "Igual que")} la semana anterior.` : "") + linea;
 }
+// Deslizar una comida hacia la izquierda la borra. Devuelve una función que dice si el último toque fue un deslizamiento.
+function deslizar(li, b, borrar) {
+  let ini = null, dx = 0, activo = false, fue = false;
+  const soltar = () => {
+    ini = null; activo = false;
+    b.style.transition = "transform .15s ease-out"; b.style.transform = "";
+    setTimeout(() => { if (!activo) li.classList.remove("desliza"); }, 150);
+  };
+  b.addEventListener("pointerdown", e => { if (!e.isPrimary || e.button) return; ini = { x: e.clientX, y: e.clientY, t: e.timeStamp }; dx = 0; fue = false; });
+  b.addEventListener("pointermove", e => {
+    if (!ini) return;
+    const x = e.clientX - ini.x, y = e.clientY - ini.y;
+    if (!activo) {
+      if (Math.max(Math.abs(x), Math.abs(y)) < 10) return;
+      if (x > 0 || Math.abs(x) < Math.abs(y)) { ini = null; return; } // está bajando por la lista
+      activo = fue = true;
+      b.setPointerCapture(e.pointerId);
+      b.style.transition = "none";
+      li.classList.add("desliza");
+    }
+    dx = Math.min(0, x);
+    b.style.transform = `translateX(${dx}px)`;
+  });
+  b.addEventListener("pointerup", e => {
+    if (!activo) { ini = null; return; }
+    const rapido = dx < -60 && -dx / Math.max(1, e.timeStamp - ini.t) > .5;
+    if (-dx < li.offsetWidth * .4 && !rapido) return soltar();
+    ini = null;
+    b.style.transition = "transform .15s ease-out"; b.style.transform = "translateX(-100%)";
+    setTimeout(borrar, 150);
+  });
+  b.addEventListener("pointercancel", () => { if (activo) soltar(); ini = null; });
+  return () => fue;
+}
 function avisar(texto, error = false, accion) {
   const a = $("aviso");
   a.className = error ? "aviso error" : "aviso";
@@ -516,6 +583,26 @@ function avisar(texto, error = false, accion) {
     a.append(b);
   }
 }
+function abrirMenu(si) {
+  $("opcionesMenu").hidden = !si;
+  $("abrirMenu").setAttribute("aria-expanded", String(si));
+}
+$("abrirMenu").onclick = () => abrirMenu($("opcionesMenu").hidden);
+$("opcionesMenu").addEventListener("click", () => abrirMenu(false));
+document.addEventListener("pointerdown", e => { if (!$("menu").contains(e.target)) abrirMenu(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("opcionesMenu").hidden) { abrirMenu(false); $("abrirMenu").focus(); } });
+$("version").textContent = `versión ${VERSION}`;
+$("actualizar").onclick = async () => {
+  if (ocupado) return avisar("Espera a que termine el cálculo y prueba de nuevo.");
+  avisar("Buscando una versión nueva…");
+  try {
+    const r = await fetch(location.pathname, { cache: "reload" });
+    if (!r.ok) throw 0;
+    const nueva = Number(/const VERSION = (\d+)/.exec(await r.text())?.[1]);
+    if (nueva <= VERSION) return avisar(`Ya tienes la última versión publicada (${VERSION}).`);
+    location.reload();
+  } catch { avisar("No pude buscar la versión nueva. Revisa tu internet.", true); }
+};
 $("antes").onclick = () => { dia = mover(dia, -1); pintar(); };
 $("despues").onclick = () => { if (dia < hoy) { dia = mover(dia, 1); pintar(); } };
 
@@ -558,6 +645,14 @@ const VALORES = { cantidad: TEXTO, kcal: NUMERO, proteina: NUMERO, carbohidratos
 const ALIMENTOS = listaDe(objeto({ nombre: TEXTO, ...VALORES }));
 const ESQUEMA = objeto({ alimentos: ALIMENTOS });
 const ESQUEMA_PREGUNTAS = objeto({ alimentos: ALIMENTOS, preguntas: listaDe(objeto({ alimento: TEXTO, pregunta: TEXTO, opciones: listaDe(objeto({ texto: TEXTO, ...VALORES })) })) });
+const ESQUEMA_PLATOS = objeto({ ...ESQUEMA_PREGUNTAS.properties, platos: listaDe(objeto({ nombre: TEXTO, veces: NUMERO })) });
+const formaPlatos = () => `
+La persona tiene estos platos guardados:
+${platos.slice(0, 30).map(p => `- "${p.n}": ${p.l.map(x => `${x.n} (${x.q || "1 porción"}: ${x.k} kcal, proteína ${x.p}, carbohidratos ${x.c}, grasas ${x.g}, fibra ${x.f || 0})`).join("; ")}`).join("\n")}
+Agrega al JSON la clave "platos":[{"nombre":"","veces":1}].
+- Si el texto nombra uno de esos platos, ponlo en "platos" con su "nombre" exacto y no repitas sus alimentos en "alimentos". "veces": 1 si lo comió completo, 0.5 si fue la mitad, 2 si fueron dos.
+- Si lo comió cambiado (sin algo o con otra cantidad de una parte), no lo pongas en "platos": pon en "alimentos" lo que sí comió, con los valores guardados.
+- Si describe la comida con sus ingredientes en vez de nombrar el plato, deja "platos" vacía. "alimentos" lleva solo lo que no está en "platos".`;
 class ErrorGemini extends Error {
   constructor(mensaje, tipo) { super(mensaje); this.tipo = tipo; }
 }
@@ -594,7 +689,9 @@ async function llamar(modelo, instrucciones, partes, esquema, pensarPoco = true)
 function estimar(texto, fotos = [], preguntar = false) {
   const partes = fotos.map(f => ({ inlineData: { mimeType: "image/jpeg", data: f.split(",")[1] } }));
   partes.push({ text: texto || "Esto es lo que comí." });
-  return pedir(INSTRUCCIONES + (preguntar ? FORMA_PREGUNTAS : FORMA), partes, preguntar ? ESQUEMA_PREGUNTAS : ESQUEMA);
+  if (!preguntar) return pedir(INSTRUCCIONES + FORMA, partes);
+  if (!texto || !platos.length) return pedir(INSTRUCCIONES + FORMA_PREGUNTAS, partes, ESQUEMA_PREGUNTAS);
+  return pedir(INSTRUCCIONES + FORMA_PREGUNTAS + formaPlatos(), partes, ESQUEMA_PLATOS);
 }
 // Una respuesta cortada o mal armada cuenta como falla, para que el otro modelo alcance a responder.
 function interpretar(datos) {
@@ -638,7 +735,14 @@ async function pedir(instrucciones, partes, esquema = ESQUEMA) {
     usados.add(x.id);
     preguntas.push({ id: x.id, t: String(p.pregunta).slice(0, 160), opciones });
   }
-  return { alimentos, preguntas };
+  const guardados = [], vistos = new Set();
+  for (const p of Array.isArray(r.platos) ? r.platos : []) {
+    const x = p && buscarPlato(String(p.nombre || "")), veces = Number(p?.veces);
+    if (!x || vistos.has(x)) continue;
+    vistos.add(x);
+    guardados.push(...x.l.map(y => copiar(escalar(y, veces >= .1 && veces <= 10 ? veces : 1))));
+  }
+  return { alimentos: [...guardados, ...alimentos], preguntas };
 }
 
 /* ---------- Anotar ---------- */
@@ -743,6 +847,13 @@ function ponerPreguntas(l) {
   pintarAtajos();
 }
 const olvidarPregunta = id => { if (preguntas.some(p => p.id === id)) ponerPreguntas(preguntas.filter(p => p.id !== id)); };
+// Cambia la porción sin llamar a Gemini. La cantidad queda como "100 g × 2" y se vuelve a leer si se cambia otra vez.
+function porCantidad(q, veces) {
+  const m = /^(.*?) ?× ([\d.,]+)$/.exec(q), base = m ? m[1] : q;
+  const total = Math.round((m ? Number(m[2].replace(",", ".")) || 1 : 1) * veces * 100) / 100;
+  return total === 1 ? base : `${base} × ${total.toLocaleString("es-CL", { maximumFractionDigits: 2, useGrouping: false })}`.trim();
+}
+const escalar = (x, veces) => veces === 1 ? x : { ...x, q: porCantidad(x.q, veces), ...Object.fromEntries(["k", "p", "c", "g", "f"].map(m => [m, numero((x[m] || 0) * veces)])) };
 const copiar = x => ({ ...x, id: nuevoId() });
 
 // Frecuentes: lo que más repites, dándole más peso a lo reciente. Se anotan sin usar Gemini.
@@ -786,6 +897,11 @@ $("form").addEventListener("submit", async e => {
   e.preventDefault();
   const texto = caja.value.trim(), imagenes = fotos;
   if (ocupado || (!texto && !imagenes.length)) return;
+  const plato = !imagenes.length && platoEscrito(texto);
+  if (plato) {
+    caja.value = ""; ajustarAlto();
+    return anotar(dia, plato.l.map(copiar), () => { caja.value = texto; ajustarAlto(); });
+  }
   if (!ajustes.clave) return pedirClave();
   const destino = dia; // si cambias de día mientras calcula, igual queda en el correcto
   ocupado = true; $("agregar").disabled = true; caja.readOnly = true;
@@ -817,6 +933,13 @@ function editar(k, id) {
   $("recalcular").disabled = false;
   $("dlgComida").showModal();
 }
+$("porciones").addEventListener("click", e => {
+  const veces = Number(e.target.closest("button")?.dataset.por);
+  if (!veces) return;
+  $("eQ").value = porCantidad($("eQ").value.trim(), veces);
+  for (const id of ["eK", "eP", "eC", "eG", "eF"]) $(id).value = numero(numero($(id).value) * veces);
+  $("avisoComida").textContent = "Porción cambiada. Toca Guardar.";
+});
 $("recalcular").onclick = async () => {
   const actual = enEdicion, texto = [$("eN").value.trim(), $("eQ").value.trim()].filter(Boolean).join(": ");
   const decir = t => { if (enEdicion === actual) $("avisoComida").textContent = t; };
@@ -841,9 +964,9 @@ $("formComida").addEventListener("submit", e => {
   guardar("quecomi.comidas", comidas);
   $("dlgComida").close(); pintar();
 });
-$("borrar").onclick = () => {
-  const { k, id } = enEdicion, antes = comidas[k] || [], i = antes.findIndex(y => y.id === id), x = antes[i];
-  $("dlgComida").close();
+$("borrar").onclick = () => { $("dlgComida").close(); borrarComida(enEdicion.k, enEdicion.id); };
+function borrarComida(k, id) {
+  const antes = comidas[k] || [], i = antes.findIndex(y => y.id === id), x = antes[i];
   if (!x) return;
   olvidarPregunta(id);
   comidas[k] = antes.filter(y => y.id !== id);
@@ -852,14 +975,23 @@ $("borrar").onclick = () => {
     const l = [...(comidas[k] || [])]; l.splice(i, 0, x); comidas[k] = l;
     guardar("quecomi.comidas", comidas); avisar(""); pintar();
   } });
-};
+}
 
 /* ---------- Platos guardados ---------- */
+const buscarPlato = t => platos.find(p => normal(p.n) === normal(t));
+// Si lo escrito es solo el nombre de un plato ("comí mi desayuno"), se anota sin llamar a Gemini.
+function platoEscrito(t) {
+  const limpio = x => normal(x).replace(/[.!¡]+/g, "").replace(/^(hoy )?(me )?(comi|tome|almorce|desayune|cene) /, "").replace(/^(mi|el|la|un|una) /, "").trim();
+  return buscarPlato(t) || platos.find(p => limpio(p.n) && limpio(p.n) === limpio(t));
+}
 let paraPlato = [];
 function pintarPlatos() {
   $("listaPlatos").replaceChildren(...platos.map((p, i) => {
-    const li = nodo("li"), datos = nodo("div"), b = nodo("button", "Borrar", "secundario peligro");
-    b.type = "button";
+    const li = nodo("li"), datos = nodo("div"), botones = nodo("div", null, "botones");
+    const usar = nodo("button", "Anotar", "secundario"), b = nodo("button", "Borrar", "secundario peligro");
+    usar.type = b.type = "button";
+    usar.setAttribute("aria-label", `Anotar el plato ${p.n}`);
+    usar.onclick = () => { if (ocupado) return; $("dlgPlatos").close(); anotar(dia, p.l.map(copiar)); };
     b.setAttribute("aria-label", `Borrar el plato ${p.n}`);
     b.onclick = () => {
       platos = platos.filter(y => y !== p);
@@ -870,15 +1002,20 @@ function pintarPlatos() {
       $("avisoPlatos").replaceChildren(`Borrado: ${p.n}.`, d);
     };
     datos.append(nodo("b", p.n), nodo("small", `${fmt(totalKcal(p.l))} kcal: ${p.l.map(x => x.n).join(", ")}`));
-    li.append(datos, b);
+    botones.append(usar, b);
+    li.append(datos, botones);
     return li;
   }));
+  if (!platos.length) $("listaPlatos").append(nodo("li", "Todavía no tienes platos. Anota lo que lleva uno y toca Guardar como plato."));
 }
-$("abrirPlatos").onclick = () => {
-  paraPlato = comidas[dia] || [];
+$("abrirPlatos").onclick = () => abrirPlatos(false);
+$("nuevoPlato").onclick = () => abrirPlatos(true);
+function abrirPlatos(nuevo) {
+  paraPlato = nuevo ? comidas[dia] || [] : [];
   const recientes = paraPlato.some(x => ultimas.has(x.id));
-  $("tPlatos").textContent = paraPlato.length ? "Guardar como plato" : "Mis platos";
-  $("nuevoPlato").hidden = $("guardarPlato").hidden = !paraPlato.length;
+  $("tPlatos").textContent = nuevo ? "Guardar como plato" : "Mis platos";
+  $("datosPlato").hidden = $("guardarPlato").hidden = !nuevo;
+  $("listaPlatos").hidden = nuevo;
   $("marcas").replaceChildren(...paraPlato.map(x => {
     const l = nodo("label", null, "marca"), c = nodo("input");
     c.type = "checkbox"; c.checked = !recientes || ultimas.has(x.id);
@@ -888,7 +1025,7 @@ $("abrirPlatos").onclick = () => {
   $("nPlato").value = ""; $("avisoPlatos").textContent = "";
   pintarPlatos();
   $("dlgPlatos").showModal();
-};
+}
 $("formPlatos").addEventListener("submit", e => {
   e.preventDefault();
   if (!paraPlato.length) return;
@@ -1145,17 +1282,30 @@ $("ideas").onclick = () => { $("dlgIdeas").showModal(); buscarIdeas(); };
 $("otrasIdeas").onclick = buscarIdeas;
 
 /* ---------- Respaldo ---------- */
-$("exportar").onclick = async () => {
+const DIAS_COPIA = 14;
+function pintarRecordatorio() {
+  const primero = Object.keys(comidas).filter(k => comidas[k].length).sort()[0];
+  const dias = primero ? diasEntre(respaldo.ultima > primero ? respaldo.ultima : primero, hoy) : 0;
+  $("recordatorio").hidden = dias < DIAS_COPIA || hoy < respaldo.hasta;
+  $("textoRecordatorio").textContent = respaldo.ultima ? `Hace ${dias} días que no guardas una copia de tus comidas.`
+    : "Todavía no guardas una copia de tus comidas. Si pierdes el cel o borras la app, se pierden.";
+}
+function anotarCopia() { respaldo = { ultima: hoy, hasta: "" }; guardar("quecomi.respaldo", respaldo); pintarRecordatorio(); }
+$("copiaDespues").onclick = () => { respaldo.hasta = mover(hoy, 3); guardar("quecomi.respaldo", respaldo); pintarRecordatorio(); };
+$("copiaAhora").onclick = () => guardarCopia();
+$("exportar").onclick = () => guardarCopia();
+async function guardarCopia() {
   const nombre = `que-comi-${hoy}.json`;
   const archivo = new File([JSON.stringify({ app: "que-comi", version: 1, metas: ajustes.metas, noComo: ajustes.noComo, perfil: ajustes.perfil, pesos, platos, comidas }, null, 1)], nombre, { type: "application/json" });
   if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [archivo] })) {
-    try { await navigator.share({ files: [archivo] }); return; }
+    try { await navigator.share({ files: [archivo] }); return anotarCopia(); }
     catch (e) { if (e.name === "AbortError") return; }
   }
   const a = nodo("a"), url = URL.createObjectURL(archivo);
   a.href = url; a.download = nombre; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-};
+  anotarCopia();
+}
 $("importar").onclick = () => $("archivo").click();
 $("archivo").onchange = async e => {
   const f = e.target.files[0];
@@ -1190,7 +1340,7 @@ $("archivo").onchange = async e => {
     }
     if (typeof d.noComo === "string" && !ajustes.noComo) $("aNoComo").value = ajustes.noComo = d.noComo.slice(0, 200);
     if (d.perfil && typeof d.perfil === "object" && !ajustes.perfil) ajustes.perfil = d.perfil;
-    guardar("quecomi.comidas", comidas); guardar("quecomi.pesos", pesos); guardar("quecomi.platos", platos); guardar("quecomi.ajustes", ajustes); pintar();
+    guardar("quecomi.comidas", comidas); guardar("quecomi.pesos", pesos); guardar("quecomi.platos", platos); guardar("quecomi.ajustes", ajustes); anotarCopia(); pintar();
     $("avisoAjustes").textContent = n || w || t ? `Listo. Comidas agregadas: ${n}. Platos agregados: ${t}. Pesajes agregados: ${w}.` : "No había nada nuevo en esa copia.";
   } catch { $("avisoAjustes").textContent = "Ese archivo no es una copia de esta app."; }
 };
