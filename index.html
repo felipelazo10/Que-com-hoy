@@ -18,13 +18,13 @@
   color-scheme: light dark;
   --fondo: #edf2ec; --hoja: #ffffff; --tinta: #17231a; --suave: #56645a; --linea: #d3dcd2;
   --accion: #2f6b34; --sobre-accion: #ffffff; --error: #a32a1c;
-  --prote: #b9472f; --carbo: #d69a1c; --grasa: #2a72bd;
+  --prote: #b9472f; --carbo: #d69a1c; --grasa: #2a72bd; --agua: #4fbcd8;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --fondo: #121813; --hoja: #1c241d; --tinta: #e8efe7; --suave: #a0aea2; --linea: #303b32;
     --accion: #8fcb86; --sobre-accion: #10200f; --error: #ff9d8c;
-    --prote: #c8482f; --carbo: #c4962a; --grasa: #4a90d6;
+    --prote: #c8482f; --carbo: #c4962a; --grasa: #4a90d6; --agua: #2b86a3;
   }
 }
 * { box-sizing: border-box; }
@@ -66,6 +66,36 @@ header h1 { flex: 1; margin: 0; text-align: center; font-size: 1.05rem; font-wei
 .macros dt[style]::before { content: ""; width: .65rem; height: .65rem; border-radius: .15rem; background: var(--c); }
 .macros dd { margin: 0; font-size: 1.35rem; font-weight: 650; font-variant-numeric: tabular-nums; }
 .macros small { display: block; font-size: .875rem; font-weight: 400; color: var(--suave); }
+
+.agua { display: flex; align-items: center; gap: 1rem; margin-top: 1.25rem; padding: .9rem 1rem; border-radius: .9rem; background: var(--hoja); }
+.agua > div { flex: 1; min-width: 0; }
+.vaso { width: 4.25rem; height: auto; flex: none; overflow: visible; pointer-events: none; }
+.vaso .vidrio { fill: none; stroke: var(--suave); stroke-width: 2.5; stroke-linejoin: round; }
+.vaso .nivel { transform: translateY(84px); transition: transform .9s cubic-bezier(.3, 1.3, .5, 1); }
+.vaso .ola { fill: var(--agua); }
+.vaso .ola + .ola { opacity: .45; }
+.vaso .cara { fill: var(--tinta); stroke: var(--tinta); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.vaso .cara circle { stroke: none; }
+.vaso .cara .cachete { fill: var(--prote); opacity: 0; transition: opacity .4s; }
+.vaso.feliz .cara .cachete { opacity: .6; }
+.vaso .gota { fill: var(--agua); opacity: 0; }
+.vaso .cuerpo { transform-box: fill-box; transform-origin: 50% 100%; }
+.vaso.mueve .ola { animation: ola 1s linear 3; }
+.vaso.mueve .ola + .ola { animation-direction: reverse; }
+.vaso.mueve .cae { animation: cae .5s ease-in; }
+.vaso.fiesta .cuerpo { animation: salto .6s ease-in-out .45s 2; }
+.vaso.fiesta .salta { animation: salta .9s ease-out .45s 2; }
+@keyframes ola { to { transform: translateX(32px); } }
+@keyframes cae { 0% { opacity: 0; transform: translateY(-26px); } 30% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; transform: translateY(var(--hasta, 40px)); } }
+@keyframes salto { 0%, 100% { transform: none; } 25% { transform: translateY(-5px) rotate(-6deg); } 50% { transform: scale(1.06, .94); } 75% { transform: translateY(-5px) rotate(6deg); } }
+@keyframes salta { 0% { opacity: 0; transform: none; } 15% { opacity: 1; } 55% { opacity: 1; transform: translate(var(--x), var(--y)); } 100% { opacity: 0; transform: translate(calc(var(--x) * 1.5), 14px); } }
+.aguaTotal { display: flex; align-items: center; gap: .5rem; }
+.aguaTotal p { flex: 1; margin: 0; }
+.aguaTotal strong { display: block; font-size: 1.6rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.aguaTotal span { font-size: .875rem; color: var(--suave); }
+.aguaBotones { display: flex; gap: .5rem; margin-top: .5rem; }
+.aguaBotones button { flex: 1; min-width: 0; padding: .35rem .4rem; line-height: 1.2; }
+.aguaBotones small { display: block; font-size: .8rem; font-weight: 400; color: var(--suave); }
 
 .comidas { list-style: none; margin: 1.5rem 0 0; padding: 0; background: var(--hoja); border-radius: .9rem; overflow: hidden; }
 .comidas li { position: relative; overflow: hidden; }
@@ -185,7 +215,7 @@ dialog .marca input { width: 1.4rem; height: 1.4rem; margin: 0; flex: none; acce
 .porciones { display: flex; gap: .5rem; margin-top: .75rem; }
 .porciones button { flex: 1; padding: 0 .5rem; }
 [hidden] { display: none !important; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
@@ -220,6 +250,28 @@ dialog .marca input { width: 1.4rem; height: 1.4rem; margin: 0; flex: none; acce
       <div><dt style="--c:var(--grasa)">Grasas</dt><dd id="mG"></dd></div>
       <div><dt>Fibra</dt><dd id="mF"></dd></div>
     </dl>
+    <section class="agua" id="agua" aria-label="Agua">
+      <svg class="vaso" id="vaso" viewBox="0 0 64 80" aria-hidden="true">
+        <clipPath id="formaVaso"><path d="M8 6h48l-6 64q-.5 5-5.5 5h-25q-5 0-5.5-5z"/></clipPath>
+        <path class="gota cae" d="M32 0q-4.5 6-4.5 8.5a4.5 4.5 0 0 0 9 0q0-2.5-4.5-8.5z"/>
+        <g class="cuerpo">
+          <g clip-path="url(#formaVaso)"><g class="nivel" id="nivel"><path class="ola" d="M-64 0q8-5 16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0V90H-64z"/><path class="ola" d="M-80-1q8-5 16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0V90H-64z"/></g></g>
+          <path class="vidrio" d="M8 6h48l-6 64q-.5 5-5.5 5h-25q-5 0-5.5-5z"/>
+          <g class="cara"><circle cx="25" cy="42" r="2.4"/><circle cx="39" cy="42" r="2.4"/><circle class="cachete" cx="20.5" cy="48" r="2.8"/><circle class="cachete" cx="43.5" cy="48" r="2.8"/><path id="boca"/></g>
+        </g>
+        <path class="gota salta" style="--x:-20px;--y:-14px" d="M18 2q-4.5 6-4.5 8.5a4.5 4.5 0 0 0 9 0q0-2.5-4.5-8.5z"/><path class="gota salta" style="--x:-9px;--y:-24px" d="M25 2q-4.5 6-4.5 8.5a4.5 4.5 0 0 0 9 0q0-2.5-4.5-8.5z"/><path class="gota salta" style="--x:2px;--y:-28px" d="M32 2q-4.5 6-4.5 8.5a4.5 4.5 0 0 0 9 0q0-2.5-4.5-8.5z"/><path class="gota salta" style="--x:11px;--y:-22px" d="M39 2q-4.5 6-4.5 8.5a4.5 4.5 0 0 0 9 0q0-2.5-4.5-8.5z"/><path class="gota salta" style="--x:21px;--y:-13px" d="M46 2q-4.5 6-4.5 8.5a4.5 4.5 0 0 0 9 0q0-2.5-4.5-8.5z"/>
+      </svg>
+      <div>
+        <div class="aguaTotal">
+          <p role="status"><strong id="aguaTotal"></strong><span id="aguaNota"></span></p>
+          <button type="button" class="icono" id="aguaQuitar" aria-label="Quitar lo último que tomaste"><svg viewBox="0 0 24 24"><path d="M8 5 4 9l4 4"/><path d="M4 9h10a5 5 0 0 1 0 10h-4"/></svg></button>
+        </div>
+        <div class="aguaBotones">
+          <button type="button" class="secundario" data-agua="vaso">+ Vaso<small></small></button>
+          <button type="button" class="secundario" data-agua="botella">+ Botella<small></small></button>
+        </div>
+      </div>
+    </section>
     <ul class="comidas" id="lista"></ul>
     <p class="vacio" id="vacio">Nada anotado este día. Escribe abajo lo que comiste.</p>
     <button type="button" class="secundario suelto" id="repetirDia" hidden>Repetir lo del día anterior</button>
@@ -310,13 +362,20 @@ dialog .marca input { width: 1.4rem; height: 1.4rem; margin: 0; flex: none; acce
     </div>
     <div class="acciones" style="margin-top:.75rem"><button type="button" class="secundario" id="abrirMeta">Calcular mis metas</button></div>
     <p id="avisoMetas" role="status"></p>
+    <h3>Agua</h3>
+    <p>Pon cuánto le cabe a tu vaso y a tu botella. Deja vacío el que no uses, o la meta si no quieres ver el agua.</p>
+    <div class="dos">
+      <label>Vaso (ml)<input id="wVaso" inputmode="decimal" autocomplete="off"></label>
+      <label>Botella (ml)<input id="wBotella" inputmode="decimal" autocomplete="off"></label>
+      <label>Meta por día (ml)<input id="wMeta" inputmode="decimal" autocomplete="off"></label>
+    </div>
     <h3>Para las ideas de comida</h3>
     <label>Lo que no comes<input id="aNoComo" maxlength="200" autocomplete="off" placeholder="Mariscos, lactosa"></label>
     <h3>Modelo</h3>
     <label>Nombre del modelo<input id="aModelo" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <p>No hace falta cambiarlo, salvo que Google retire este.</p>
     <h3>Respaldo</h3>
-    <p>Tus comidas, tus platos y tu peso viven solo en este dispositivo. Guarda una copia de vez en cuando. La copia no incluye la clave.</p>
+    <p>Tus comidas, tus platos, tu agua y tu peso viven solo en este dispositivo. Guarda una copia de vez en cuando. La copia no incluye la clave.</p>
     <div class="acciones">
       <button type="button" class="secundario" id="exportar">Guardar copia</button>
       <button type="button" class="secundario" id="importar">Cargar copia</button>
@@ -436,6 +495,7 @@ function guardar(clave, valor) {
 let comidas = leer("quecomi.comidas", {});           // { "2026-12-28": [{id,n,q,k,p,c,g,f}] }
 let platos = leer("quecomi.platos", []);             // [{id,n,l:[{n,q,k,p,c,g,f}]}]
 let pesos = leer("quecomi.pesos", {});               // { "2026-12-28": 78.4 }
+let agua = leer("quecomi.agua", {});                 // { "2026-12-28": [250,500] } en ml, un número por cada vez que tomas
 let respaldo = { ultima: "", hasta: "", ...leer("quecomi.respaldo", {}) }; // último día con copia y hasta cuándo no recordar
 let ajustes = { clave: "", modelo: MODELO, metas: {}, noComo: "", perfil: null, ...leer("quecomi.ajustes", {}) };
 
@@ -510,6 +570,7 @@ function pintar() {
   $("repetirDia").hidden = lista.length > 0 || !(comidas[mover(dia, -1)] || []).length;
   $("ideas").hidden = !(m.k && dia === hoy && falta >= 100);
   $("nuevoPlato").hidden = !lista.length;
+  pintarAgua();
   pintarAtajos();
   pintarPeso();
   pintarSemana();
@@ -613,6 +674,65 @@ document.addEventListener("pointerdown", e => { if (!$("menu").contains(e.target
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("opcionesMenu").hidden) { abrirMenu(false); $("abrirMenu").focus(); } });
 $("antes").onclick = () => { dia = mover(dia, -1); pintar(); };
 $("despues").onclick = () => { if (dia < hoy) { dia = mover(dia, 1); pintar(); } };
+
+/* ---------- Agua ---------- */
+const AGUA = { meta: 2000, vaso: 250, botella: 500 };
+const TOPE_AGUA = { meta: 10000, vaso: 5000, botella: 5000 };
+const medidas = () => ({ ...AGUA, ...ajustes.agua });
+const tomado = k => (agua[k] || []).reduce((a, b) => a + b, 0);
+const enLitros = n => n && n < 1000 ? `${fmt(n)} ml` : `${(n / 1000).toLocaleString("es-CL", { maximumFractionDigits: 2 })} L`;
+// Un número chico se entiende como litros: "2", "1,5" y "1.500" son 2000, 1500 y 1500 ml.
+function leerMl(v, tope) {
+  const n = parseFloat(String(v ?? "").replace(",", "."));
+  return n > 0 ? Math.min(tope, Math.round(n < 20 ? n * 1000 : n)) : 0;
+}
+function limpiarMedidas(m) {
+  const r = Object.fromEntries(Object.keys(AGUA).map(x => [x, leerMl(m[x], TOPE_AGUA[x])]));
+  if (!r.vaso && !r.botella) r.vaso = AGUA.vaso; // sin ningún botón no habría cómo anotar
+  return r;
+}
+function pintarAgua() {
+  const m = medidas(), t = tomado(dia), parte = m.meta ? Math.min(1, t / m.meta) : 0;
+  $("agua").hidden = !m.meta;
+  $("aguaTotal").textContent = enLitros(t);
+  $("aguaNota").textContent = parte === 1 ? `¡Llegaste a tu meta de ${enLitros(m.meta)}!` : `de ${enLitros(m.meta)} de agua, quedan ${enLitros(m.meta - t)}`;
+  $("aguaQuitar").disabled = !t;
+  for (const b of document.querySelectorAll("[data-agua]")) {
+    b.hidden = !m[b.dataset.agua];
+    b.querySelector("small").textContent = enLitros(m[b.dataset.agua]);
+  }
+  const alto = t ? 72 - parte * 58 : 84; // altura del agua dentro del dibujo
+  $("nivel").style.transform = `translateY(${alto}px)`;
+  $("vaso").style.setProperty("--hasta", `${Math.min(alto, 66) - 6}px`);
+  $("vaso").classList.toggle("feliz", parte === 1);
+  $("boca").setAttribute("d", parte === 1 ? "M26.5 48q5.5 9 11 0z" : t ? "M27.5 49q4.5 4.5 9 0" : "M28.5 50.5h7");
+}
+let relojAgua;
+function animarAgua(meta) {
+  const v = $("vaso");
+  v.classList.remove("mueve", "fiesta");
+  void v.getBoundingClientRect(); // para que la animación parta de nuevo en cada toque
+  v.classList.add("mueve");
+  if (meta) v.classList.add("fiesta");
+  clearTimeout(relojAgua);
+  relojAgua = setTimeout(() => v.classList.remove("mueve", "fiesta"), 3100);
+}
+function cambiarAgua(l) {
+  const antes = agua[dia];
+  agua[dia] = l;
+  if (!l.length) delete agua[dia];
+  const bien = guardar("quecomi.agua", agua);
+  if (!bien) { if (antes) agua[dia] = antes; else delete agua[dia]; }
+  pintarAgua();
+  return bien;
+}
+$("agua").addEventListener("click", e => {
+  const cual = e.target.closest("button")?.dataset.agua;
+  if (!cual) return;
+  const m = medidas(), antes = tomado(dia);
+  if (cambiarAgua([...(agua[dia] || []), m[cual]])) animarAgua(antes < m.meta && tomado(dia) >= m.meta);
+});
+$("aguaQuitar").onclick = () => cambiarAgua((agua[dia] || []).slice(0, -1));
 
 /* ---------- Gemini ---------- */
 const INSTRUCCIONES = `Eres nutricionista y estimas calorías y macronutrientes. La persona vive en Chile: interpreta nombres y porciones chilenas (marraqueta, hallulla, palta, completo, cazuela, etc.).
@@ -1076,9 +1196,12 @@ $("formPlatos").addEventListener("submit", e => {
 /* ---------- Ajustes ---------- */
 const CAMPOS_META = [["aK", "k"], ["aP", "p"], ["aC", "c"], ["aG", "g"], ["aF", "f"]];
 const llenarMetas = m => { for (const [id, x] of CAMPOS_META) $(id).value = m[x] || ""; };
+const CAMPOS_AGUA = [["wVaso", "vaso"], ["wBotella", "botella"], ["wMeta", "meta"]];
+const llenarAgua = () => { const m = medidas(); for (const [id, x] of CAMPOS_AGUA) $(id).value = m[x] || ""; };
 function abrirAjustes() {
   $("aClave").value = ajustes.clave; $("aModelo").value = ajustes.modelo;
   llenarMetas(ajustes.metas);
+  llenarAgua();
   $("aNoComo").value = ajustes.noComo;
   $("avisoMetas").textContent = "";
   $("avisoAjustes").textContent = "";
@@ -1092,7 +1215,8 @@ $("formAjustes").addEventListener("submit", e => {
     clave: $("aClave").value.trim(),
     modelo: $("aModelo").value.trim().replace(/^models\//, "") || MODELO,
     noComo: $("aNoComo").value.trim(),
-    metas: Object.fromEntries(CAMPOS_META.map(([id, x]) => [x, numero($(id).value)]))
+    metas: Object.fromEntries(CAMPOS_META.map(([id, x]) => [x, numero($(id).value)])),
+    agua: limpiarMedidas(Object.fromEntries(CAMPOS_AGUA.map(([id, x]) => [x, $(id).value])))
   };
   avisar("");
   guardar("quecomi.ajustes", ajustes);
@@ -1329,7 +1453,7 @@ $("copiaAhora").onclick = () => guardarCopia();
 $("exportar").onclick = () => guardarCopia();
 async function guardarCopia() {
   const nombre = `que-comi-${hoy}.json`;
-  const archivo = new File([JSON.stringify({ app: "que-comi", version: 1, metas: ajustes.metas, noComo: ajustes.noComo, perfil: ajustes.perfil, pesos, platos, comidas }, null, 1)], nombre, { type: "application/json" });
+  const archivo = new File([JSON.stringify({ app: "que-comi", version: 1, metas: ajustes.metas, noComo: ajustes.noComo, perfil: ajustes.perfil, pesos, platos, agua, medidasAgua: medidas(), comidas }, null, 1)], nombre, { type: "application/json" });
   if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [archivo] })) {
     try { await navigator.share({ files: [archivo] }); return anotarCopia(); }
     catch (e) { if (e.name === "AbortError") return; }
@@ -1360,6 +1484,11 @@ $("archivo").onchange = async e => {
     for (const [k, kg] of Object.entries(d.pesos || {})) {
       if (/^\d{4}-\d{2}-\d{2}$/.test(k) && !pesos[k] && pesoValido(numero(kg))) { pesos[k] = numero(kg); w++; }
     }
+    let a = 0;
+    for (const [k, l] of Object.entries(d.agua || {})) {
+      const tomas = (Array.isArray(l) ? l : []).filter(x => Number.isInteger(x) && x > 0 && x <= TOPE_AGUA.vaso);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && !agua[k] && tomas.length) { agua[k] = tomas; a++; }
+    }
     let t = 0;
     for (const p of Array.isArray(d.platos) ? d.platos : []) {
       const l = (Array.isArray(p?.l) ? p.l : []).filter(x => x && x.n).map(limpiar);
@@ -1371,10 +1500,11 @@ $("archivo").onchange = async e => {
       ajustes.metas = Object.fromEntries(CAMPOS_META.map(([, x]) => [x, numero(d.metas[x])]));
       llenarMetas(ajustes.metas);
     }
+    if (d.medidasAgua && typeof d.medidasAgua === "object" && !ajustes.agua) { ajustes.agua = limpiarMedidas(d.medidasAgua); llenarAgua(); }
     if (typeof d.noComo === "string" && !ajustes.noComo) $("aNoComo").value = ajustes.noComo = d.noComo.slice(0, 200);
     if (d.perfil && typeof d.perfil === "object" && !ajustes.perfil) ajustes.perfil = d.perfil;
-    guardar("quecomi.comidas", comidas); guardar("quecomi.pesos", pesos); guardar("quecomi.platos", platos); guardar("quecomi.ajustes", ajustes); anotarCopia(); pintar();
-    $("avisoAjustes").textContent = n || w || t ? `Listo. Comidas agregadas: ${n}. Platos agregados: ${t}. Pesajes agregados: ${w}.` : "No había nada nuevo en esa copia.";
+    guardar("quecomi.comidas", comidas); guardar("quecomi.pesos", pesos); guardar("quecomi.agua", agua); guardar("quecomi.platos", platos); guardar("quecomi.ajustes", ajustes); anotarCopia(); pintar();
+    $("avisoAjustes").textContent = n || w || t || a ? `Listo. Comidas agregadas: ${n}. Platos agregados: ${t}. Pesajes agregados: ${w}. Días de agua agregados: ${a}.` : "No había nada nuevo en esa copia.";
   } catch { $("avisoAjustes").textContent = "Ese archivo no es una copia de esta app."; }
 };
 
